@@ -43,7 +43,14 @@ const app = {
   viewPlayerId: null,   // Mülklerim/Üst bar'da görüntülenen oyuncu
   lastEventSeq: 0,
   lastRollSeq: 0,
-  diceAnimating: false,
+  lastMoveSeq: 0,
+  animating: false,
+  animatingPlayerId: null,
+  animRunId: 0,
+  displayDice: [1, 1],
+  dicePhase: 'idle',    // 'idle' | 'rolling' | 'landed'
+  diceBadgeTimer: null,
+  lastKnownCash: {},
   boardZoomed: false,
   activeMobileTab: 'board', // board | wallet | players | log
   activeDesktopTab: 'wallet', // wallet | players | log
@@ -594,8 +601,19 @@ function enterGameScreen() {
   $('#screen-game').classList.add('active');
   app.lastEventSeq = app.state.eventSeq || 0;
   app.lastRollSeq = app.state.rollSeq || 0;
+  app.lastMoveSeq = app.state.moveSeq || 0;
+  app.displayDice = [...app.state.dice];
+  app.dicePhase = 'idle';
+  app.animating = false;
+  app.animatingPlayerId = null;
+  app.lastKnownCash = {};
+  app.state.players.forEach((p) => { app.lastKnownCash[p.id] = p.cash; });
   buildStaticBoardDOM();
   onStateUpdated();
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function onStateUpdated() {
@@ -611,22 +629,35 @@ function onStateUpdated() {
     }
   }
 
-  // Ses efektleri ve zar animasyonu
-  if (st.rollSeq !== app.lastRollSeq) {
-    app.lastRollSeq = st.rollSeq;
-    app.diceAnimating = true;
-    sfx.dice();
-    setTimeout(() => {
-      app.diceAnimating = false;
-      renderBoardCenter();
-    }, 450);
-  }
-  if (st.eventSeq !== app.lastEventSeq) {
+  // Bu güncellemede oluşan yeni olayları sırayla topla
+  const feed = Array.isArray(st.eventFeed) ? st.eventFeed : [];
+  const newEvents = feed.filter((ev) => ev.seq > app.lastEventSeq);
+  if (st.eventSeq > app.lastEventSeq) {
     app.lastEventSeq = st.eventSeq;
-    playEventSound(st.lastEvent);
   }
 
-  renderTopBar();
+  const hasNewRoll = st.rollSeq !== app.lastRollSeq;
+  const hasNewMove = st.moveSeq !== app.lastMoveSeq && Boolean(st.lastMove);
+  app.lastRollSeq = st.rollSeq;
+  app.lastMoveSeq = st.moveSeq;
+
+  if (hasNewRoll || hasNewMove) {
+    runTurnAnimationSequence({
+      hasNewRoll,
+      move: hasNewMove ? st.lastMove : null,
+      newEvents,
+    });
+    return;
+  }
+
+  // Normal (zar/hareket dışı) güncellemeler
+  renderAllGamePanels();
+  processEventPopups(newEvents);
+  scheduleBotIfNeeded();
+}
+
+function renderAllGamePanels() {
+  renderTopBar(true);
   renderLocalSwitcher();
   renderBoardDynamic();
   renderWallet();
@@ -634,12 +665,347 @@ function onStateUpdated() {
   renderLogTab();
   renderActionDock();
   renderSystemModals();
+}
+
+async function runTurnAnimationSequence({ hasNewRoll, move, newEvents }) {
+  const runId = ++app.animRunId;
+  clearTimeout(app.botTimer);
+  app.animating = true;
+
+  // Mobilde kart/oyuncu sekmesindeyken zar atıldıysa animasyonu izlemek için tahtaya odaklanmak isteyebilir;
+  // ancak kullanıcı bilerek cüzdanındaysa zorla kesmeyelim — kendi zar attıysa zaten Tahta'dadır.
+  renderActionDock();
+  renderTurnStrip();
+
+  // 1) ZAR ATMA ANİMASYONU
+  if (hasNewRoll && app.state) {
+    app.dicePhase = 'rolling';
+    sfx.dice();
+    clearTimeout(app.diceBadgeTimer);
+
+    const tumbleTicks = 8;
+    for (let t = 0; t < tumbleTicks; t++) {
+      if (app.animRunId !== runId || !app.state) return;
+      app.displayDice = [
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1,
+      ];
+      renderBoardCenter();
+      await waitMs(75);
+    }
+
+    if (app.animRunId !== runId || !app.state) return;
+    app.displayDice = [...app.state.dice];
+    app.dicePhase = 'landed';
+    const isDouble = app.state.dice[0] === app.state.dice[1];
+    sfx.diceLand(isDouble);
+    renderBoardCenter();
+
+    app.diceBadgeTimer = setTimeout(() => {
+      if (app.dicePhase === 'landed') {
+        app.dicePhase = 'idle';
+        renderBoardCenter();
+      }
+    }, 2400);
+
+    await waitMs(280);
+  }
+
+  // 2) KARAKTER ADIM ADIM HAREKET + NEON BULUT İZİ
+  let goEventShownDuringWalk = false;
+  if (move && app.state) {
+    const player = getPlayer(app.state, move.playerId);
+    const fxLayer = $('#board-fx-layer');
+    const boardVisible = fxLayer && fxLayer.offsetWidth > 0;
+
+    if (player && boardVisible) {
+      app.animatingPlayerId = player.id;
+      renderBoardDynamic(); // Hareket eden karakterin statik piyonunu gizle
+
+      const path = buildStepPath(move);
+      const startPt = getTileCenter(move.from);
+      const pawnEl = document.createElement('div');
+      pawnEl.className = 'moving-pawn';
+      pawnEl.style.setProperty('--neon', player.color);
+      pawnEl.style.left = `${startPt.x}px`;
+      pawnEl.style.top = `${startPt.y}px`;
+      pawnEl.innerHTML = `<div class="moving-pawn-body">${player.emoji}</div>`;
+      fxLayer.appendChild(pawnEl);
+
+      // İlk konumda kısa bir parıltı
+      spawnNeonCloudBurst(fxLayer, startPt.x, startPt.y, player.color, 3);
+      await waitMs(70);
+
+      let prevPt = startPt;
+      for (let i = 0; i < path.length; i++) {
+        if (app.animRunId !== runId || !app.state) {
+          pawnEl.remove();
+          return;
+        }
+        const tileId = path[i];
+        const pt = getTileCenter(tileId);
+
+        // Arkada neon bulut saç (önceki kare ve ara noktaya)
+        const midX = (prevPt.x + pt.x) / 2;
+        const midY = (prevPt.y + pt.y) / 2;
+        spawnNeonCloudBurst(fxLayer, prevPt.x, prevPt.y, player.color, 2);
+        spawnNeonCloudBurst(fxLayer, midX, midY, player.color, 3);
+
+        // Karakteri sonraki kareye sıçrat
+        pawnEl.classList.remove('hopping');
+        void pawnEl.offsetWidth;
+        pawnEl.classList.add('hopping');
+        pawnEl.style.left = `${pt.x}px`;
+        pawnEl.style.top = `${pt.y}px`;
+
+        flashTileNeon(tileId, player.color);
+        sfx.step(i);
+
+        // Başlangıç noktasından tam geçerken +₺200 patlaması!
+        if (tileId === 0 && move.passedGo && !goEventShownDuringWalk) {
+          goEventShownDuringWalk = true;
+          const goEv = newEvents.find((e) => e.type === 'go_bonus');
+          if (goEv) showSingleEventPopup(goEv);
+          else spawnBoardFloatDelta(0, `+${formatMoney(move.goBonus || 200)}`, true);
+        }
+
+        prevPt = pt;
+        await waitMs(move.isJail ? 260 : 145);
+      }
+
+      // Varış karesinde final neon bulut halkası
+      spawnNeonCloudBurst(fxLayer, prevPt.x, prevPt.y, player.color, 5);
+      await waitMs(130);
+      pawnEl.remove();
+    }
+  }
+
+  if (app.animRunId !== runId || !app.state) return;
+
+  // 3) FİNAL DURUMU VE POP-UP BİLDİRİMLERİ
+  app.animating = false;
+  app.animatingPlayerId = null;
+  renderAllGamePanels();
+
+  const remainingEvents = goEventShownDuringWalk
+    ? newEvents.filter((e) => e.type !== 'go_bonus')
+    : newEvents;
+  processEventPopups(remainingEvents);
   scheduleBotIfNeeded();
+}
+
+function buildStepPath(move) {
+  if (move.isJail) return [10];
+  const path = [];
+  let cur = move.from;
+  const dir = move.isBackward ? -1 : 1;
+  const maxSteps = Math.max(1, Math.min(move.steps || 1, 20));
+  for (let i = 0; i < maxSteps; i++) {
+    cur = (cur + dir + 40) % 40;
+    path.push(cur);
+    if (cur === move.to) break;
+  }
+  if (path[path.length - 1] !== move.to) {
+    path.push(move.to);
+  }
+  return path;
+}
+
+function getTileCenter(tileId) {
+  const board = $('#monopoly-board');
+  const cell = $(`.board-tile[data-tile-id="${tileId}"]`);
+  if (!board || !cell) return { x: 0, y: 0 };
+  return {
+    x: cell.offsetLeft + cell.offsetWidth / 2,
+    y: cell.offsetTop + cell.offsetHeight / 2,
+  };
+}
+
+function spawnNeonCloudBurst(fxLayer, x, y, color, count = 3) {
+  if (!fxLayer) return;
+  for (let i = 0; i < count; i++) {
+    const cloud = document.createElement('span');
+    cloud.className = 'neon-cloud';
+    const size = 14 + Math.random() * 14;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 5 + Math.random() * 14;
+    cloud.style.width = `${size}px`;
+    cloud.style.height = `${size}px`;
+    cloud.style.left = `${x + (Math.random() - 0.5) * 8}px`;
+    cloud.style.top = `${y + (Math.random() - 0.5) * 8}px`;
+    cloud.style.setProperty('--neon', color);
+    cloud.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+    cloud.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+    fxLayer.appendChild(cloud);
+    setTimeout(() => cloud.remove(), 760);
+  }
+}
+
+function flashTileNeon(tileId, color) {
+  const cell = $(`.board-tile[data-tile-id="${tileId}"]`);
+  if (!cell) return;
+  cell.style.setProperty('--trail-color', color);
+  cell.classList.add('step-trail');
+  setTimeout(() => cell.classList.remove('step-trail'), 420);
+}
+
+function spawnBoardFloatDelta(tileId, text, isPositive) {
+  const fxLayer = $('#board-fx-layer');
+  if (!fxLayer || fxLayer.offsetWidth === 0) return;
+  const pt = getTileCenter(tileId);
+  const el = document.createElement('div');
+  el.className = `board-float-delta ${isPositive ? 'pos' : 'neg'}`;
+  el.textContent = text;
+  el.style.left = `${pt.x}px`;
+  el.style.top = `${pt.y}px`;
+  fxLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+
+function spawnTopbarCashDelta(diff) {
+  if (!diff) return;
+  const wrap = $('.topbar-cash-wrap');
+  if (!wrap) return;
+  const isPos = diff > 0;
+  wrap.classList.remove('pulse-gain', 'pulse-loss');
+  void wrap.offsetWidth;
+  wrap.classList.add(isPos ? 'pulse-gain' : 'pulse-loss');
+  setTimeout(() => wrap.classList.remove('pulse-gain', 'pulse-loss'), 700);
+
+  const badge = document.createElement('span');
+  badge.className = `cash-float-delta ${isPos ? 'pos' : 'neg'}`;
+  badge.textContent = `${isPos ? '+' : '-'}${formatMoney(Math.abs(diff))}`;
+  wrap.appendChild(badge);
+  setTimeout(() => badge.remove(), 1750);
+}
+
+function processEventPopups(events) {
+  if (!events || events.length === 0) return;
+  let delay = 0;
+  events.forEach((ev) => {
+    playEventSound(ev);
+    if (['go_bonus', 'rent', 'buy', 'tax', 'cash', 'build', 'jail'].includes(ev.type)) {
+      setTimeout(() => showSingleEventPopup(ev), delay);
+      delay += 260;
+    }
+  });
+}
+
+function showSingleEventPopup(ev) {
+  const st = app.state;
+  if (!st || !ev) return;
+  const me = getViewingPlayer();
+  const meId = me?.id;
+  const actor = ev.playerId ? getPlayer(st, ev.playerId) : null;
+
+  let title = '';
+  let sub = '';
+  let amountText = '';
+  let tone = 'neutral'; // gain | loss | neutral
+  let amountClass = 'info';
+  let avatarEmoji = actor?.emoji || '🎲';
+  let avatarColor = actor?.color || '#eab308';
+
+  if (ev.type === 'go_bonus') {
+    const isMe = actor?.id === meId;
+    title = isMe ? 'Başlangıçtan Geçtin! 🎉' : `${actor?.name || 'Oyuncu'} Başlangıçtan Geçti!`;
+    sub = 'Başlangıç maaşı kasana eklendi';
+    amountText = `+${formatMoney(ev.amount)}`;
+    tone = 'gain';
+    amountClass = 'pos';
+    spawnBoardFloatDelta(0, amountText, true);
+  } else if (ev.type === 'rent') {
+    const owner = ev.creditorId ? getPlayer(st, ev.creditorId) : null;
+    const propLabel = ev.tileName || 'arazi';
+    if (owner && owner.id === meId) {
+      // KULLANICININ İSTEDİĞİ ÖZEL KİRA BİLDİRİMİ!
+      title = `${actor?.name || 'Bir oyuncu'} senin ${propLabel} mülküne uğradı!`;
+      sub = 'Sana kira ödedi 🎉';
+      amountText = `+${formatMoney(ev.amount)}`;
+      tone = 'gain';
+      amountClass = 'pos';
+      spawnBoardFloatDelta(ev.tileId ?? actor?.position ?? 0, amountText, true);
+    } else if (actor && actor.id === meId) {
+      title = `${owner?.name || 'Rakibin'} ${propLabel} mülküne uğradın`;
+      sub = 'Kira ödedin';
+      amountText = `-${formatMoney(ev.amount)}`;
+      tone = 'loss';
+      amountClass = 'neg';
+      spawnBoardFloatDelta(ev.tileId ?? actor?.position ?? 0, amountText, false);
+    } else {
+      title = `${actor?.name || ''} → ${owner?.name || ''}`;
+      sub = `${propLabel} için kira ödedi`;
+      amountText = `-${formatMoney(ev.amount)}`;
+      tone = 'neutral';
+      amountClass = 'neg';
+      spawnBoardFloatDelta(ev.tileId ?? actor?.position ?? 0, `-${formatMoney(ev.amount)}`, false);
+    }
+  } else if (ev.type === 'buy') {
+    const isMe = actor?.id === meId;
+    const absAmt = Math.abs(ev.amount || 0);
+    title = isMe ? `${ev.tileName || 'Mülk'} satın aldın! 🏡` : `${actor?.name || ''}, ${ev.tileName || 'mülk'} aldı`;
+    sub = 'Tapu senedi cüzdana eklendi';
+    amountText = `-${formatMoney(absAmt)}`;
+    tone = 'neutral';
+    amountClass = 'neg';
+    if (ev.tileId != null) spawnBoardFloatDelta(ev.tileId, amountText, false);
+  } else if (ev.type === 'tax' || ev.type === 'cash' || ev.type === 'build') {
+    const amt = Number(ev.amount) || 0;
+    if (!amt) return;
+    const isPos = amt > 0;
+    const isMe = actor?.id === meId;
+    const label = ev.reason || ev.tileName || (isPos ? 'Para Kazandın' : 'Ödeme');
+    title = isMe ? label : `${actor?.name || ''}: ${label}`;
+    sub = isPos ? (isMe ? 'Bakiyene eklendi 💰' : 'Nakit kazandı') : (isMe ? 'Bakiyenden düşüldü' : 'Ödeme yaptı');
+    amountText = `${isPos ? '+' : '-'}${formatMoney(Math.abs(amt))}`;
+    tone = isPos ? 'gain' : 'loss';
+    amountClass = isPos ? 'pos' : 'neg';
+    if (ev.tileId != null) spawnBoardFloatDelta(ev.tileId, amountText, isPos);
+  } else if (ev.type === 'jail') {
+    const isMe = actor?.id === meId;
+    title = isMe ? 'Kodese Düştün! 🚓' : `${actor?.name || ''} Kodese Girdi! 🚓`;
+    sub = 'Çift zar atarak veya ₺50 kefaletle çıkabilirsin';
+    amountText = 'KODES';
+    tone = 'loss';
+    amountClass = 'neg';
+  } else {
+    return;
+  }
+
+  const stack = $('#event-popup-stack');
+  if (!stack) return;
+
+  // En fazla 3 pop-up aynı anda ekranda dursun
+  while (stack.children.length >= 3) {
+    stack.firstElementChild.remove();
+  }
+
+  const card = document.createElement('div');
+  card.className = `event-popup ${tone}`;
+  card.innerHTML = `
+    <div class="ep-avatar" style="--ep-color:${avatarColor}">${avatarEmoji}</div>
+    <div class="ep-body">
+      <div class="ep-title">${escapeHtml(title)}</div>
+      <div class="ep-sub">${escapeHtml(sub)}</div>
+    </div>
+    <div class="ep-amount ${amountClass}">${escapeHtml(amountText)}</div>
+  `;
+  stack.appendChild(card);
+
+  setTimeout(() => {
+    card.classList.add('leaving');
+    setTimeout(() => card.remove(), 320);
+  }, 3600);
 }
 
 function playEventSound(ev) {
   if (!ev) return;
   if (ev.type === 'buy') sfx.buy();
+  else if (ev.type === 'go_bonus') sfx.cash(true);
+  else if (ev.type === 'rent') {
+    const me = getViewingPlayer();
+    sfx.cash(ev.creditorId === me?.id);
+  } else if (ev.type === 'tax') sfx.cash(false);
   else if (ev.type === 'cash') sfx.cash((ev.amount || 0) >= 0);
   else if (ev.type === 'card') sfx.card();
   else if (ev.type === 'jail') sfx.jail();
@@ -649,14 +1015,14 @@ function playEventSound(ev) {
 
 function scheduleBotIfNeeded() {
   clearTimeout(app.botTimer);
-  if (!app.state || app.state.phase === 'gameover') return;
+  if (!app.state || app.state.phase === 'gameover' || app.animating) return;
   if (app.mode === 'online-guest') return; // Botları sadece host/lokal yürütür
 
   const botAct = computeBotAction(app.state);
   if (botAct) {
-    const delay = botAct.type === 'ROLL_DICE' ? 850 : 650;
+    const delay = botAct.type === 'ROLL_DICE' ? 900 : 700;
     app.botTimer = setTimeout(() => {
-      if (!app.state) return;
+      if (!app.state || app.animating) return;
       const latest = computeBotAction(app.state);
       if (latest) dispatchAction(latest);
     }, delay);
@@ -726,6 +1092,12 @@ function buildStaticBoardDOM() {
   center.className = 'board-center';
   center.id = 'board-center';
   el.appendChild(center);
+
+  // Hareket & Neon Bulut FX Katmanı
+  const fx = document.createElement('div');
+  fx.className = 'board-fx-layer';
+  fx.id = 'board-fx-layer';
+  el.appendChild(fx);
 }
 
 function renderBoardDynamic() {
@@ -738,7 +1110,7 @@ function renderBoardDynamic() {
     if (!cell) continue;
     const prop = st.properties[id];
 
-    cell.classList.toggle('highlight-active', cur && !cur.bankrupt && cur.position === id);
+    cell.classList.toggle('highlight-active', !app.animating && cur && !cur.bankrupt && cur.position === id);
     cell.classList.toggle('mortgaged', Boolean(prop?.mortgaged));
 
     // Sahip rengi şeridi
@@ -760,10 +1132,10 @@ function renderBoardDynamic() {
       }
     }
 
-    // Piyonlar
+    // Piyonlar (şu an uçarak yürüyen piyon hariç)
     const pawnsBox = cell.querySelector(`[data-pawns="${id}"]`);
     if (pawnsBox) {
-      const here = st.players.filter((p) => !p.bankrupt && p.position === id);
+      const here = st.players.filter((p) => !p.bankrupt && p.position === id && p.id !== app.animatingPlayerId);
       pawnsBox.innerHTML = here
         .map((p) => {
           const isCur = p.id === cur?.id;
@@ -777,7 +1149,7 @@ function renderBoardDynamic() {
   renderTurnStrip();
 }
 
-function renderDieHtml(val, isDouble, rolling) {
+function renderDieHtml(val, isDouble, phase) {
   // 3x3 pip haritası (0..8)
   const map = {
     1: [4],
@@ -792,7 +1164,12 @@ function renderDieHtml(val, isDouble, rolling) {
   for (let i = 0; i < 9; i++) {
     pips += `<span class="pip${on.has(i) ? ' on' : ''}"></span>`;
   }
-  return `<div class="die${isDouble ? ' double-glow' : ''}${rolling ? ' rolling' : ''}">${pips}</div>`;
+  const cls = phase === 'rolling'
+    ? ' rolling-tumble'
+    : phase === 'landed'
+      ? ` land-pop${isDouble ? ' double-glow' : ''}`
+      : isDouble ? ' double-glow' : '';
+  return `<div class="die${cls}">${pips}</div>`;
 }
 
 function renderBoardCenter() {
@@ -800,8 +1177,10 @@ function renderBoardCenter() {
   if (!center || !app.state) return;
   const st = app.state;
   const board = getBoardConfig(st.edition);
-  const [d1, d2] = st.dice;
-  const isDouble = st.rollSeq > 0 && d1 === d2;
+  const [d1, d2] = app.dicePhase === 'rolling' ? app.displayDice : st.dice;
+  const isDouble = st.rollSeq > 0 && d1 === d2 && app.dicePhase !== 'rolling';
+  const sum = d1 + d2;
+  const showBadge = app.dicePhase === 'landed' && st.rollSeq > 0;
 
   center.innerHTML = `
     <div class="center-top-row">
@@ -813,8 +1192,9 @@ function renderBoardCenter() {
       <div class="center-logo">MONOPOLY</div>
       <div class="center-edition">${escapeHtml(board.subtitle)}</div>
       <div class="dice-stage">
-        ${renderDieHtml(d1, isDouble, app.diceAnimating)}
-        ${renderDieHtml(d2, isDouble, app.diceAnimating)}
+        ${renderDieHtml(d1, isDouble, app.dicePhase)}
+        ${renderDieHtml(d2, isDouble, app.dicePhase)}
+        ${showBadge ? `<div class="dice-result-pill${isDouble ? ' is-double' : ''}">${isDouble ? `ÇİFT ZAR! ${sum}` : `${sum} GELDİ!`}</div>` : ''}
       </div>
     </div>
 
@@ -839,7 +1219,11 @@ function renderTurnStrip() {
   const board = getBoardConfig(st.edition);
   const tileName = board.tiles[cur.position]?.name || '';
 
-  if (st.phase === 'gameover') {
+  if (app.animating) {
+    txt.textContent = app.dicePhase === 'rolling'
+      ? `🎲 ${cur.emoji} ${cur.name} zar atıyor...`
+      : `✨ ${cur.emoji} ${cur.name} ilerliyor...`;
+  } else if (st.phase === 'gameover') {
     const win = getPlayer(st, st.winnerId);
     txt.textContent = `🏆 Şampiyon: ${win?.name || ''}!`;
   } else if (st.phase === 'auction' && st.auction) {
@@ -856,11 +1240,17 @@ function getViewingPlayer() {
   return getPlayer(st, app.viewPlayerId) || getCurrentPlayer(st);
 }
 
-function renderTopBar() {
+function renderTopBar(animateCashDelta = false) {
   const me = getViewingPlayer();
   const board = getBoardConfig(app.state.edition);
   const tile = board.tiles[me.position];
   const ownedCount = getPlayerOwnedTiles(app.state, me.id).length;
+
+  const prevCash = app.lastKnownCash[me.id];
+  if (animateCashDelta && typeof prevCash === 'number' && prevCash !== me.cash) {
+    spawnTopbarCashDelta(me.cash - prevCash);
+  }
+  app.state.players.forEach((p) => { app.lastKnownCash[p.id] = p.cash; });
 
   $('#me-avatar').textContent = me.emoji;
   $('#me-avatar').style.borderColor = me.color;
@@ -1105,6 +1495,14 @@ function renderActionDock() {
   const myControlledId = app.mode === 'local' ? (cur.isBot ? null : cur.id) : app.myPlayerId;
   const isMyTurn = cur.id === myControlledId && !cur.isBot;
   const board = getBoardConfig(st.edition);
+
+  if (app.animating) {
+    const label = app.dicePhase === 'rolling'
+      ? `🎲 ${cur.emoji} ${cur.name} zar atıyor...`
+      : `✨ ${cur.emoji} ${cur.name} tahtada ilerliyor...`;
+    dock.innerHTML = `<div class="dock-info"><strong>${escapeHtml(label)}</strong></div>`;
+    return;
+  }
 
   if (st.phase === 'gameover') {
     const w = getPlayer(st, st.winnerId);
@@ -1617,12 +2015,19 @@ function openMenuModal() {
 }
 
 function returnToLobby() {
+  app.animRunId += 1;
+  app.animating = false;
+  app.animatingPlayerId = null;
+  app.dicePhase = 'idle';
+  clearTimeout(app.diceBadgeTimer);
   clearTimeout(app.botTimer);
   app.network?.destroy();
   app.network = null;
   app.roomCode = null;
   app.state = null;
   app.manualModal = null;
+  const stack = $('#event-popup-stack');
+  if (stack) stack.innerHTML = '';
   $('#modal-backdrop').classList.add('hidden');
   $('#host-waiting-view').classList.add('hidden');
   $('#host-setup-view').classList.remove('hidden');

@@ -42,7 +42,17 @@ class SoundFX {
   }
 
   dice() {
-    [180, 260, 210, 320, 240].forEach((f, i) => this._tone(f, 0.05, 'triangle', 0.06, i * 0.045));
+    [190, 270, 220, 340, 260, 390, 310].forEach((f, i) => this._tone(f, 0.045, 'triangle', 0.055, i * 0.065));
+  }
+
+  diceLand(isDouble = false) {
+    this._tone(isDouble ? 520 : 340, 0.11, 'triangle', 0.085, 0);
+    if (isDouble) this._tone(780, 0.16, 'sine', 0.09, 0.06);
+  }
+
+  step(stepIdx = 0) {
+    const pitch = 320 + (stepIdx % 6) * 28;
+    this._tone(pitch, 0.055, 'sine', 0.05, 0);
   }
 
   buy() {

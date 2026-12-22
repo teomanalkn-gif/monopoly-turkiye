@@ -67,8 +67,11 @@ export function createInitialGameState({ edition = 'istanbul', players = [], rul
     pendingDebt: null,
     pendingTrade: null,
     winnerId: null,
+    moveSeq: 0,
+    lastMove: null,
     eventSeq: 1,
     lastEvent: { seq: 1, type: 'start', text: `${board.title} başladı!` },
+    eventFeed: [],
     log: [
       {
         id: 1,
@@ -95,7 +98,26 @@ function addLog(state, text, type = 'info') {
 
 function emitEvent(state, type, payload = {}) {
   state.eventSeq = (state.eventSeq || 0) + 1;
-  state.lastEvent = { seq: state.eventSeq, type, ...payload };
+  const ev = { seq: state.eventSeq, type, ...payload };
+  state.lastEvent = ev;
+  if (!Array.isArray(state.eventFeed)) state.eventFeed = [];
+  state.eventFeed.push(ev);
+  if (state.eventFeed.length > 16) state.eventFeed.shift();
+}
+
+function recordMove(state, { playerId, from, to, steps, isBackward = false, isJail = false, passedGo = false, goBonus = 0 }) {
+  state.moveSeq = (state.moveSeq || 0) + 1;
+  state.lastMove = {
+    seq: state.moveSeq,
+    playerId,
+    from,
+    to,
+    steps,
+    isBackward,
+    isJail,
+    passedGo,
+    goBonus,
+  };
 }
 
 export function getPlayer(state, playerId) {
@@ -323,7 +345,7 @@ export function applyAction(rawState, action) {
       cur.stats.propertiesBought += 1;
       prop.ownerId = cur.id;
       addLog(state, `🏡 ${cur.name}, ${tile.name} mülkünü ${formatMoney(tile.price)} karşılığında satın aldı!`, 'buy');
-      emitEvent(state, 'buy', { playerId: cur.id, tileId: tile.id, amount: -tile.price, text: `${tile.name} alındı` });
+      emitEvent(state, 'buy', { playerId: cur.id, tileId: tile.id, tileName: tile.name, amount: -tile.price, reason: `${tile.name} satın alındı`, text: `${tile.name} alındı` });
       finishTurnStep(state);
       return { state, ok: true };
     }
@@ -374,7 +396,8 @@ export function applyAction(rawState, action) {
       const prop = state.properties[action.tileId];
 
       actor.cash -= tile.houseCost;
-      if (prop.houses === 4) {
+      const builtHotel = prop.houses === 4;
+      if (builtHotel) {
         prop.houses = 5;
         state.bankHotels -= 1;
         state.bankHouses += 4;
@@ -384,7 +407,13 @@ export function applyAction(rawState, action) {
         state.bankHouses -= 1;
         addLog(state, `🏠 ${actor.name}, ${tile.name} üzerine ${prop.houses}. evi kurdu. (-${formatMoney(tile.houseCost)})`, 'build');
       }
-      emitEvent(state, 'build', { playerId: actor.id, tileId: tile.id, amount: -tile.houseCost });
+      emitEvent(state, 'build', {
+        playerId: actor.id,
+        tileId: tile.id,
+        tileName: tile.name,
+        amount: -tile.houseCost,
+        reason: builtHotel ? `${tile.name} Otel Kuruldu` : `${tile.name} Ev Kuruldu`,
+      });
       return { state, ok: true };
     }
 
@@ -413,7 +442,7 @@ export function applyAction(rawState, action) {
         actor.cash += refund;
         addLog(state, `🏚️ ${actor.name}, ${tile.name} üzerinden 1 ev sattı (+${formatMoney(refund)}).`, 'build');
       }
-      emitEvent(state, 'cash', { playerId: actor.id, amount: refund });
+      emitEvent(state, 'cash', { playerId: actor.id, tileId: tile.id, tileName: tile.name, amount: refund, reason: `${tile.name} Bina Satışı` });
       tryResolvePendingDebt(state);
       return { state, ok: true };
     }
@@ -428,7 +457,7 @@ export function applyAction(rawState, action) {
       prop.mortgaged = true;
       actor.cash += tile.mortgage;
       addLog(state, `🏦 ${actor.name}, ${tile.name} mülkünü ipotek etti (+${formatMoney(tile.mortgage)}).`, 'mortgage');
-      emitEvent(state, 'cash', { playerId: actor.id, amount: tile.mortgage });
+      emitEvent(state, 'cash', { playerId: actor.id, tileId: tile.id, tileName: tile.name, amount: tile.mortgage, reason: `${tile.name} İpotek` });
       tryResolvePendingDebt(state);
       return { state, ok: true };
     }
@@ -443,7 +472,7 @@ export function applyAction(rawState, action) {
       prop.mortgaged = false;
       actor.cash -= check.cost;
       addLog(state, `✅ ${actor.name}, ${tile.name} ipoteğini kaldırdı (-${formatMoney(check.cost)}).`, 'mortgage');
-      emitEvent(state, 'cash', { playerId: actor.id, amount: -check.cost });
+      emitEvent(state, 'cash', { playerId: actor.id, tileId: tile.id, tileName: tile.name, amount: -check.cost, reason: `${tile.name} İpotek Kaldırma` });
       return { state, ok: true };
     }
 
@@ -654,26 +683,44 @@ function handleRollDice(state, player) {
 }
 
 function sendToJail(state, player) {
+  const oldPos = player.position;
   player.position = 10;
   player.inJail = true;
   player.jailTurns = 0;
   state.doublesCount = 0;
   state.canRollAgain = false;
   state.phase = 'end_turn';
-  emitEvent(state, 'jail', { playerId: player.id });
+  recordMove(state, { playerId: player.id, from: oldPos, to: 10, steps: 1, isJail: true });
+  emitEvent(state, 'jail', { playerId: player.id, tileId: 10 });
 }
 
 function movePlayerBy(state, player, steps) {
   const oldPos = player.position;
   const newPos = (oldPos + steps + 40) % 40;
   const passedGo = steps > 0 && (oldPos + steps >= 40);
+  const goBonus = passedGo ? ((newPos === 0 && state.rules.startBonus400) ? 400 : 200) : 0;
   player.position = newPos;
 
+  recordMove(state, {
+    playerId: player.id,
+    from: oldPos,
+    to: newPos,
+    steps: Math.abs(steps),
+    isBackward: steps < 0,
+    passedGo,
+    goBonus,
+  });
+
   if (passedGo) {
-    const bonus = (newPos === 0 && state.rules.startBonus400) ? 400 : 200;
-    player.cash += bonus;
-    addLog(state, `💰 ${player.name} Başlangıç noktasından geçti (+${formatMoney(bonus)})!`, 'cash');
-    emitEvent(state, 'cash', { playerId: player.id, amount: bonus, text: `Başlangıç +${formatMoney(bonus)}` });
+    player.cash += goBonus;
+    addLog(state, `💰 ${player.name} Başlangıç noktasından geçti (+${formatMoney(goBonus)})!`, 'cash');
+    emitEvent(state, 'go_bonus', {
+      playerId: player.id,
+      amount: goBonus,
+      tileId: 0,
+      reason: 'Başlangıç Maaşı',
+      text: `Başlangıç +${formatMoney(goBonus)}`,
+    });
   }
 
   resolveLanding(state, player);
@@ -682,13 +729,30 @@ function movePlayerBy(state, player, steps) {
 function movePlayerTo(state, player, targetPos, collectGoIfPassed = true) {
   const oldPos = player.position;
   const passedGo = collectGoIfPassed && (targetPos <= oldPos);
+  const goBonus = passedGo ? ((targetPos === 0 && state.rules.startBonus400) ? 400 : 200) : 0;
+  const steps = ((targetPos - oldPos) + 40) % 40 || 40;
   player.position = targetPos;
 
+  recordMove(state, {
+    playerId: player.id,
+    from: oldPos,
+    to: targetPos,
+    steps: Math.min(steps, 16), // Uzun kart sıçramaları çok uzun sürmesin
+    isBackward: false,
+    passedGo,
+    goBonus,
+  });
+
   if (passedGo) {
-    const bonus = (targetPos === 0 && state.rules.startBonus400) ? 400 : 200;
-    player.cash += bonus;
-    addLog(state, `💰 ${player.name} Başlangıç noktasından geçti (+${formatMoney(bonus)})!`, 'cash');
-    emitEvent(state, 'cash', { playerId: player.id, amount: bonus, text: `Başlangıç +${formatMoney(bonus)}` });
+    player.cash += goBonus;
+    addLog(state, `💰 ${player.name} Başlangıç noktasından geçti (+${formatMoney(goBonus)})!`, 'cash');
+    emitEvent(state, 'go_bonus', {
+      playerId: player.id,
+      amount: goBonus,
+      tileId: 0,
+      reason: 'Başlangıç Maaşı',
+      text: `Başlangıç +${formatMoney(goBonus)}`,
+    });
   }
 
   resolveLanding(state, player);
@@ -714,7 +778,13 @@ function resolveLanding(state, player) {
         state.freeParkingPot = 0;
         player.cash += pot;
         addLog(state, `🅿️ ${player.name}, Ücretsiz Otopark ikramiyesini kaptı: +${formatMoney(pot)}!`, 'cash');
-        emitEvent(state, 'cash', { playerId: player.id, amount: pot, text: `Otopark +${formatMoney(pot)}` });
+        emitEvent(state, 'cash', {
+          playerId: player.id,
+          amount: pot,
+          tileId: 20,
+          reason: 'Ücretsiz Otopark İkramiyesi',
+          text: `Otopark +${formatMoney(pot)}`,
+        });
       } else {
         addLog(state, `🅿️ ${player.name}, Ücretsiz Otopark'ta dinleniyor.`, 'info');
       }
@@ -730,7 +800,7 @@ function resolveLanding(state, player) {
 
     case 'tax': {
       addLog(state, `🧾 ${player.name}, ${tile.name} karesinde ${formatMoney(tile.amount)} ödüyor.`, 'tax');
-      chargePlayer(state, player, tile.amount, 'bank', tile.name);
+      chargePlayer(state, player, tile.amount, 'bank', tile.name, null, { tileId: tile.id, tileName: tile.name });
       return;
     }
 
@@ -768,7 +838,7 @@ function resolveLanding(state, player) {
       const rent = calculateRent(state, tile.id, diceSum, state.specialRentMultiplier);
       state.specialRentMultiplier = null;
       addLog(state, `💸 ${player.name}, ${owner.name}'ın mülkü ${tile.name} için ${formatMoney(rent)} kira ödüyor!`, 'rent');
-      chargePlayer(state, player, rent, owner.id, `${tile.name} Kirası`);
+      chargePlayer(state, player, rent, owner.id, `${tile.name} Kirası`, null, { tileId: tile.id, tileName: tile.name });
       return;
     }
   }
@@ -808,13 +878,19 @@ function resolveActiveCard(state) {
   switch (card.action) {
     case 'collect': {
       player.cash += card.amount;
-      emitEvent(state, 'cash', { playerId: player.id, amount: card.amount, text: `+${formatMoney(card.amount)}` });
+      emitEvent(state, 'cash', {
+        playerId: player.id,
+        amount: card.amount,
+        tileId: player.position,
+        reason: `${label} Kartı`,
+        text: `+${formatMoney(card.amount)}`,
+      });
       finishTurnStep(state);
       return;
     }
 
     case 'pay': {
-      chargePlayer(state, player, card.amount, 'bank', `${label} Kartı`);
+      chargePlayer(state, player, card.amount, 'bank', `${label} Kartı`, null, { tileId: player.position });
       return;
     }
 
@@ -835,8 +911,16 @@ function resolveActiveCard(state) {
     }
 
     case 'move_rel': {
-      const target = (player.position + card.delta + 40) % 40;
+      const oldPos = player.position;
+      const target = (oldPos + card.delta + 40) % 40;
       player.position = target;
+      recordMove(state, {
+        playerId: player.id,
+        from: oldPos,
+        to: target,
+        steps: Math.abs(card.delta),
+        isBackward: card.delta < 0,
+      });
       resolveLanding(state, player);
       return;
     }
@@ -869,7 +953,7 @@ function resolveActiveCard(state) {
       const total = houses * card.perHouse + hotels * card.perHotel;
       if (total > 0) {
         addLog(state, `🔧 ${player.name}: ${houses} ev, ${hotels} otel için toplam ${formatMoney(total)} tadilat ödüyor.`, 'tax');
-        chargePlayer(state, player, total, 'bank', 'Bina Tadilatı');
+        chargePlayer(state, player, total, 'bank', 'Bina Tadilatı', null, { tileId: player.position });
       } else {
         addLog(state, `🔧 ${player.name}'ın binası olmadığı için ₺0 tadilat ödedi.`, 'info');
         finishTurnStep(state);
@@ -886,7 +970,13 @@ function resolveActiveCard(state) {
         player.cash += amt;
         collected += amt;
       }
-      emitEvent(state, 'cash', { playerId: player.id, amount: collected, text: `+${formatMoney(collected)}` });
+      emitEvent(state, 'cash', {
+        playerId: player.id,
+        amount: collected,
+        tileId: player.position,
+        reason: 'Doğum Günü Hediyesi',
+        text: `+${formatMoney(collected)}`,
+      });
       finishTurnStep(state);
       return;
     }
@@ -897,7 +987,13 @@ function resolveActiveCard(state) {
       if (player.cash >= total) {
         player.cash -= total;
         for (const o of others) o.cash += card.amount;
-        emitEvent(state, 'cash', { playerId: player.id, amount: -total, text: `-${formatMoney(total)}` });
+        emitEvent(state, 'cash', {
+          playerId: player.id,
+          amount: -total,
+          tileId: player.position,
+          reason: 'Yönetim Kurulu Ödemesi',
+          text: `-${formatMoney(total)}`,
+        });
         finishTurnStep(state);
       } else {
         // Borç moduna al; ödenince herkese dağıtılacak şekilde 'all_others' creditor
@@ -918,7 +1014,7 @@ function resolveActiveCard(state) {
   }
 }
 
-function chargePlayer(state, debtor, amount, creditorId, reason, afterCallback = null) {
+function chargePlayer(state, debtor, amount, creditorId, reason, afterCallback = null, meta = {}) {
   if (amount <= 0) {
     if (afterCallback) afterCallback();
     else finishTurnStep(state);
@@ -929,6 +1025,14 @@ function chargePlayer(state, debtor, amount, creditorId, reason, afterCallback =
     debtor.cash -= amount;
     if (creditorId === 'bank') {
       if (state.rules.freeParkingJackpot) state.freeParkingPot += amount;
+      emitEvent(state, 'tax', {
+        playerId: debtor.id,
+        amount: -amount,
+        tileId: meta.tileId ?? debtor.position,
+        tileName: meta.tileName || reason,
+        reason,
+        text: `${reason} -${formatMoney(amount)}`,
+      });
     } else {
       const cred = getPlayer(state, creditorId);
       if (cred) {
@@ -936,8 +1040,16 @@ function chargePlayer(state, debtor, amount, creditorId, reason, afterCallback =
         cred.stats.rentCollected += amount;
         debtor.stats.rentPaid += amount;
       }
+      emitEvent(state, 'rent', {
+        playerId: debtor.id,
+        creditorId,
+        amount,
+        tileId: meta.tileId ?? debtor.position,
+        tileName: meta.tileName || reason,
+        reason,
+        text: `${reason} ${formatMoney(amount)}`,
+      });
     }
-    emitEvent(state, 'cash', { playerId: debtor.id, amount: -amount, text: `${reason} -${formatMoney(amount)}` });
     if (afterCallback) afterCallback();
     else finishTurnStep(state);
     return;

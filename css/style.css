@@ -1484,3 +1484,316 @@ h1, h2, h3, .font-display {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ================= GELİŞMİŞ ANİMASYONLAR (ZAR, NEON BULUT İZİ, POP-UP) ================= */
+
+/* 3D Zar Atma & Sonuç Rozeti */
+.dice-stage {
+  position: relative;
+  perspective: 320px;
+}
+.die {
+  transform-style: preserve-3d;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.die.rolling-tumble {
+  animation: diceTumble3D 0.34s infinite ease-in-out;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), 0 0 14px rgba(234, 179, 8, 0.55);
+  border-color: #eab308;
+}
+.die.rolling-tumble:nth-child(2) {
+  animation-delay: -0.14s;
+  animation-direction: reverse;
+}
+@keyframes diceTumble3D {
+  0%   { transform: translateY(0) rotate(0deg) rotateX(0deg) scale(1); }
+  25%  { transform: translateY(-10px) rotate(-22deg) rotateX(28deg) scale(1.14); }
+  50%  { transform: translateY(-3px) rotate(18deg) rotateY(-25deg) scale(0.95); }
+  75%  { transform: translateY(-12px) rotate(-14deg) rotateX(-24deg) scale(1.12); }
+  100% { transform: translateY(0) rotate(0deg) rotateX(0deg) scale(1); }
+}
+
+.die.land-pop {
+  animation: diceLandBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes diceLandBounce {
+  0%   { transform: scale(1.26) translateY(-8px); }
+  55%  { transform: scale(0.9) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+.dice-result-pill {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #17251d;
+  color: #fef08a;
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(9px, 2vw, 12px);
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1.5px solid #eab308;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: pillPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 10;
+}
+.dice-result-pill.is-double {
+  background: #dc2626;
+  color: #fff;
+  border-color: #fef08a;
+}
+@keyframes pillPop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.5); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* Tahta Üzeri Hareket & Neon Bulut FX Katmanı */
+.board-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible;
+}
+
+.moving-pawn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(22px, 5.2vw, 32px);
+  height: clamp(22px, 5.2vw, 32px);
+  transform: translate(-50%, -50%);
+  transition: left 0.135s cubic-bezier(0.22, 1, 0.36, 1), top 0.135s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 25;
+}
+.moving-pawn-body {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--neon, #eab308);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(13px, 3vw, 18px);
+  box-shadow:
+    0 0 10px var(--neon, #eab308),
+    0 0 22px var(--neon, #eab308),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+.moving-pawn.hopping .moving-pawn-body {
+  animation: pawnHopArc 0.14s ease-out;
+}
+@keyframes pawnHopArc {
+  0%   { transform: translateY(0) scale(1); }
+  50%  { transform: translateY(-9px) scale(1.22); }
+  100% { transform: translateY(0) scale(1.06); }
+}
+
+/* Karakterin Arkasından Saçılan Neon Bulut Parçacıkları */
+.neon-cloud {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, var(--neon, #38bdf8) 0%, transparent 72%);
+  box-shadow: 0 0 14px var(--neon, #38bdf8), 0 0 26px var(--neon, #38bdf8);
+  filter: blur(2.5px);
+  opacity: 0.85;
+  animation: neonCloudDissipate 0.72s ease-out forwards;
+  z-index: 18;
+}
+@keyframes neonCloudDissipate {
+  0% {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  45% {
+    opacity: 0.55;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px) * 1.7), calc(-50% + var(--dy, 0px) * 1.7)) scale(2.15);
+  }
+}
+
+/* Kare Üzerinde Adım İzi Neon Parlaması */
+.board-tile.step-trail {
+  box-shadow: inset 0 0 0 2.5px var(--trail-color, #eab308), inset 0 0 14px var(--trail-color, #eab308);
+  z-index: 4;
+}
+
+/* Tahta Kare Üstünde Uçan +₺200 / -₺40 Yazısı */
+.board-float-delta {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 900;
+  font-size: clamp(13px, 3.2vw, 18px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  z-index: 30;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  animation: floatDeltaUp 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.board-float-delta.pos {
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #ecfdf5;
+  border: 2px solid #a7f3d0;
+}
+.board-float-delta.neg {
+  background: linear-gradient(135deg, #b91c1c, #ef4444);
+  color: #fef2f2;
+  border: 2px solid #fecaca;
+}
+@keyframes floatDeltaUp {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.65); }
+  16%  { opacity: 1; transform: translate(-50%, -75%) scale(1.12); }
+  30%  { opacity: 1; transform: translate(-50%, -95%) scale(1); }
+  80%  { opacity: 1; transform: translate(-50%, -155%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -200%) scale(0.92); }
+}
+
+/* Üst Bar Nakit Değişim Parlaması ve Uçan Fark */
+.topbar-cash-wrap { position: relative; transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease; }
+.topbar-cash-wrap.pulse-gain {
+  transform: scale(1.08);
+  background: rgba(16, 185, 129, 0.34);
+  border-color: #34d399;
+}
+.topbar-cash-wrap.pulse-loss {
+  transform: scale(1.06);
+  background: rgba(239, 68, 68, 0.32);
+  border-color: #f87171;
+}
+.cash-float-delta {
+  position: absolute;
+  right: 4px;
+  top: 100%;
+  margin-top: 4px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 60;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: topCashDrop 1.7s ease-out forwards;
+}
+.cash-float-delta.pos { background: #10b981; color: #052e16; }
+.cash-float-delta.neg { background: #ef4444; color: #fff; }
+@keyframes topCashDrop {
+  0%   { opacity: 0; transform: translateY(-6px) scale(0.75); }
+  18%  { opacity: 1; transform: translateY(4px) scale(1.08); }
+  75%  { opacity: 1; transform: translateY(12px) scale(1); }
+  100% { opacity: 0; transform: translateY(22px) scale(0.92); }
+}
+
+/* Zengin Para & Olay Bilgilendirme Pop-Up Kartları */
+.event-popup-stack {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 410px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 150;
+  pointer-events: none;
+}
+
+.event-popup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(12, 31, 24, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+  animation: popupSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.event-popup.gain {
+  border-color: rgba(52, 211, 153, 0.72);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.28), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+.event-popup.loss {
+  border-color: rgba(248, 113, 113, 0.72);
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.26), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+.event-popup.neutral {
+  border-color: rgba(234, 179, 8, 0.68);
+}
+.event-popup.leaving {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+}
+
+.ep-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2.5px solid var(--ep-color, #eab308);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px var(--ep-color, #eab308);
+}
+.ep-body {
+  flex: 1;
+  min-width: 0;
+}
+.ep-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.ep-sub {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.ep-amount {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  padding: 5px 10px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ep-amount.pos {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+}
+.ep-amount.neg {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
+.ep-amount.info {
+  background: rgba(234, 179, 8, 0.2);
+  color: #fef08a;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+@keyframes popupSlideIn {
+  from { opacity: 0; transform: translateY(-18px) scale(0.92); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
