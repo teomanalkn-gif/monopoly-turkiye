@@ -13,14 +13,22 @@ export const COLOR_GROUPS = {
 };
 
 export const TOKENS = [
-  { id: 'hat',   emoji: '🎩', label: 'Silindir Şapka', color: '#E11D48' },
-  { id: 'car',   emoji: '🚗', label: 'Klasik Araba',   color: '#2563EB' },
-  { id: 'ship',  emoji: '🚢', label: 'Boğaz Vapuru',   color: '#059669' },
-  { id: 'dog',   emoji: '🐕', label: 'Köpek',          color: '#D97706' },
-  { id: 'boot',  emoji: '🥾', label: 'Çizme',          color: '#7C3AED' },
-  { id: 'ring',  emoji: '💍', label: 'Yüzük',          color: '#0891B2' },
-  { id: 'cat',   emoji: '🐈', label: 'İstanbul Kedisi',color: '#EA580C' },
-  { id: 'crown', emoji: '👑', label: 'Taç',            color: '#CA8A04' },
+  { id: 'hat',     emoji: '🎩', label: 'Şapka',      color: '#F43F5E' },
+  { id: 'car',     emoji: '🏎️', label: 'Yarış Ar.',  color: '#3B82F6' },
+  { id: 'ship',    emoji: '🚢', label: 'Vapur',      color: '#10B981' },
+  { id: 'lion',    emoji: '🦁', label: 'Aslan',      color: '#F59E0B' },
+  { id: 'eagle',   emoji: '🦅', label: 'Kartal',     color: '#38BDF8' },
+  { id: 'cat',     emoji: '🐈', label: 'Kedi',       color: '#FB923C' },
+  { id: 'dog',     emoji: '🐕', label: 'Köpek',      color: '#A855F7' },
+  { id: 'crown',   emoji: '👑', label: 'Taç',        color: '#EAB308' },
+  { id: 'rocket',  emoji: '🚀', label: 'Roket',      color: '#EC4899' },
+  { id: 'diamond', emoji: '💎', label: 'Elmas',      color: '#06B6D4' },
+  { id: 'dino',    emoji: '🦖', label: 'Dinozor',    color: '#22C55E' },
+  { id: 'dragon',  emoji: '🐉', label: 'Ejderha',    color: '#F97316' },
+  { id: 'unicorn', emoji: '🦄', label: 'Tekboynuz',  color: '#D946EF' },
+  { id: 'ufo',     emoji: '🛸', label: 'UFO',        color: '#14B8A6' },
+  { id: 'ball',    emoji: '⚽', label: 'Futbol',     color: '#84CC16' },
+  { id: 'guitar',  emoji: '🎸', label: 'Gitar',      color: '#EF4444' },
 ];
 
 const BASE_TEMPLATE = [

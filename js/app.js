@@ -51,7 +51,7 @@ const app = {
   dicePhase: 'idle',    // 'idle' | 'rolling' | 'landed'
   diceBadgeTimer: null,
   lastKnownCash: {},
-  boardZoomed: false,
+  zoomLevel: 0, // 0: Tam Ekran, 1: 1.5x, 2: 2x
   activeMobileTab: 'board', // board | wallet | players | log
   activeDesktopTab: 'wallet', // wallet | players | log
   botTimer: null,
@@ -110,6 +110,7 @@ function renderTokenPicker(selector, selectedId, onPick) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `token-choice${t.id === selectedId ? ' selected' : ''}`;
+    btn.style.setProperty('--tok-color', t.color);
     btn.innerHTML = `<span class="t-emoji">${t.emoji}</span><span class="t-name">${t.label}</span>`;
     btn.addEventListener('click', () => {
       onPick(t.id);
@@ -117,6 +118,42 @@ function renderTokenPicker(selector, selectedId, onPick) {
     });
     box.appendChild(btn);
   });
+}
+
+function openLocalTokenPickerModal(playerIdx) {
+  const lp = app.localPlayers[playerIdx];
+  if (!lp) return;
+  const backdrop = $('#modal-backdrop');
+  const box = $('#modal-container');
+  app.manualModal = { type: 'token-pick' };
+
+  box.innerHTML = `
+    <h3>✨ Karakter ${playerIdx + 1} Simgesi Seç</h3>
+    <div class="token-grid" id="modal-token-grid" style="max-height:320px"></div>
+    <button class="btn btn-secondary btn-block" id="btn-close-tok-modal">Kapat</button>
+  `;
+
+  const grid = $('#modal-token-grid');
+  TOKENS.forEach((t, tIdx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `token-choice${lp.tokenIdx === tIdx ? ' selected' : ''}`;
+    btn.style.setProperty('--tok-color', t.color);
+    btn.innerHTML = `<span class="t-emoji">${t.emoji}</span><span class="t-name">${t.label}</span>`;
+    btn.addEventListener('click', () => {
+      lp.tokenIdx = tIdx;
+      renderLocalPlayersEditor();
+      app.manualModal = null;
+      backdrop.classList.add('hidden');
+    });
+    grid.appendChild(btn);
+  });
+
+  $('#btn-close-tok-modal').addEventListener('click', () => {
+    app.manualModal = null;
+    backdrop.classList.add('hidden');
+  });
+  backdrop.classList.remove('hidden');
 }
 
 function renderLocalPlayersEditor() {
@@ -128,14 +165,13 @@ function renderLocalPlayersEditor() {
     row.className = 'local-player-row';
     row.innerHTML = `
       <span class="slot-pill" style="background:${tok.color}">K${idx + 1}</span>
-      <button type="button" class="local-token-cycle" title="Piyon Değiştir">${tok.emoji}</button>
+      <button type="button" class="local-token-cycle" style="border-color:${tok.color}" title="Simge Seç">${tok.emoji}</button>
       <input type="text" maxlength="16" value="${escapeHtml(lp.name)}" placeholder="Karakter ${idx + 1}" />
       ${lp.isBot ? '<span class="roster-tag">🤖 Bot</span>' : '<span class="roster-tag">👤</span>'}
       ${app.localPlayers.length > 2 ? '<button type="button" class="btn btn-danger btn-xs btn-rm">✕</button>' : ''}
     `;
     row.querySelector('.local-token-cycle').addEventListener('click', () => {
-      lp.tokenIdx = (lp.tokenIdx + 1) % TOKENS.length;
-      renderLocalPlayersEditor();
+      openLocalTokenPickerModal(idx);
     });
     row.querySelector('input').addEventListener('input', (e) => {
       lp.name = e.target.value;
@@ -760,6 +796,7 @@ async function runTurnAnimationSequence({ hasNewRoll, move, newEvents }) {
 
         flashTileNeon(tileId, player.color);
         sfx.step(i);
+        if (app.zoomLevel > 0) scrollBoardToTile(tileId);
 
         // Başlangıç noktasından tam geçerken +₺200 patlaması!
         if (tileId === 0 && move.passedGo && !goEventShownDuringWalk) {
@@ -1784,7 +1821,11 @@ function renderSystemModals() {
 
 function closeManualModal() {
   app.manualModal = null;
-  renderSystemModals();
+  if (app.state) {
+    renderSystemModals();
+  } else {
+    $('#modal-backdrop').classList.add('hidden');
+  }
 }
 
 // Tapu Senedi İnceleme Modalı
@@ -2068,6 +2109,37 @@ function updateSoundButton() {
   $('#btn-toggle-sound').textContent = sfx.muted ? '🔇' : '🔊';
 }
 
+function scrollBoardToTile(tileId) {
+  const vp = $('#board-viewport');
+  const cell = $(`.board-tile[data-tile-id="${tileId}"]`);
+  if (!vp || !cell) return;
+  const targetLeft = cell.offsetLeft + cell.offsetWidth / 2 - vp.clientWidth / 2;
+  const targetTop = cell.offsetTop + cell.offsetHeight / 2 - vp.clientHeight / 2;
+  vp.scrollTo({
+    left: Math.max(0, targetLeft),
+    top: Math.max(0, targetTop),
+    behavior: 'smooth',
+  });
+}
+
+function applyZoomLevel(level) {
+  app.zoomLevel = level % 3;
+  const vp = $('#board-viewport');
+  vp.classList.remove('zoom-1', 'zoom-2');
+  if (app.zoomLevel === 1) vp.classList.add('zoom-1');
+  if (app.zoomLevel === 2) vp.classList.add('zoom-2');
+
+  const labels = ['🔍 1x', '🔎 1.5x', '🔎 2x'];
+  const stripBtn = $('#btn-strip-zoom');
+  if (stripBtn) stripBtn.textContent = labels[app.zoomLevel];
+  $('#btn-toggle-zoom').textContent = app.zoomLevel === 0 ? '🔍' : '🔎';
+
+  if (app.zoomLevel > 0 && app.state) {
+    const cur = getCurrentPlayer(app.state);
+    setTimeout(() => scrollBoardToTile(cur.position), 60);
+  }
+}
+
 function bindGameEvents() {
   $$('.mnav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchGameTab(btn.dataset.mtab));
@@ -2076,17 +2148,9 @@ function bindGameEvents() {
     btn.addEventListener('click', () => switchSideSubView(btn.dataset.side));
   });
 
-  $('#btn-toggle-zoom').addEventListener('click', () => {
-    app.boardZoomed = !app.boardZoomed;
-    $('#board-viewport').classList.toggle('zoomed', app.boardZoomed);
-    $('#btn-toggle-zoom').textContent = app.boardZoomed ? '🔎' : '🔍';
-    if (app.boardZoomed) {
-      // Aktif oyuncunun karesini merkeze kaydır
-      const cur = getCurrentPlayer(app.state);
-      const cell = $(`.board-tile[data-tile-id="${cur.position}"]`);
-      cell?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    }
-  });
+  const handleZoom = () => applyZoomLevel((app.zoomLevel + 1) % 3);
+  $('#btn-toggle-zoom').addEventListener('click', handleZoom);
+  $('#btn-strip-zoom')?.addEventListener('click', handleZoom);
 
   $('#btn-toggle-sound').addEventListener('click', () => {
     sfx.toggleMute();

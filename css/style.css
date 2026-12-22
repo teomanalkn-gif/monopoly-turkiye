@@ -272,27 +272,44 @@ h1, h2, h3, .font-display {
 .token-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: 7px;
+  max-height: 295px;
+  overflow-y: auto;
+  padding: 2px;
+  -webkit-overflow-scrolling: touch;
 }
 .token-choice {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 9px 4px;
+  padding: 7px 3px;
   border-radius: 11px;
   border: 2px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.24);
   color: var(--text-muted);
   cursor: pointer;
   font-family: inherit;
+  position: relative;
   transition: all 0.12s ease;
 }
-.token-choice .t-emoji { font-size: 1.45rem; }
-.token-choice .t-name { font-size: 0.68rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.token-choice::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tok-color, #eab308);
+  box-shadow: 0 0 6px var(--tok-color, #eab308);
+}
+.token-choice .t-emoji { font-size: 1.4rem; line-height: 1.1; }
+.token-choice .t-name { font-size: 0.65rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .token-choice.selected {
-  border-color: var(--accent-gold);
-  background: rgba(234, 179, 8, 0.16);
+  border-color: var(--tok-color, var(--accent-gold));
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tok-color, #eab308) 45%, transparent);
   color: #fff;
   transform: translateY(-1px);
 }
@@ -690,14 +707,19 @@ h1, h2, h3, .font-display {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   overflow: hidden;
   cursor: pointer;
-  padding: 1.5px;
+  padding: 0;
   text-align: center;
   transition: filter 0.12s ease;
 }
+.board-tile.side-bottom { flex-direction: column; }
+.board-tile.side-top    { flex-direction: column-reverse; }
+.board-tile.side-left   { flex-direction: row-reverse; }
+.board-tile.side-right  { flex-direction: row; }
+
 .board-tile:hover { filter: brightness(0.96); }
 .board-tile.mortgaged {
   background: #d8d5c9;
@@ -722,19 +744,20 @@ h1, h2, h3, .font-display {
   z-index: 3;
 }
 
-/* Color bars by side */
+/* Color bars by side (flex sibling — sıfır metin çakışması) */
 .tile-color-bar {
-  position: absolute;
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1px;
   z-index: 2;
 }
-.side-bottom .tile-color-bar { top: 0; left: 0; right: 0; height: 19%; border-bottom: 1px solid var(--board-line); }
-.side-top    .tile-color-bar { bottom: 0; left: 0; right: 0; height: 19%; border-top: 1px solid var(--board-line); }
-.side-left   .tile-color-bar { right: 0; top: 0; bottom: 0; width: 19%; flex-direction: column; border-left: 1px solid var(--board-line); }
-.side-right  .tile-color-bar { left: 0; top: 0; bottom: 0; width: 19%; flex-direction: column; border-right: 1px solid var(--board-line); }
+.side-bottom .tile-color-bar { width: 100%; height: 19%; min-height: 8px; border-bottom: 1px solid var(--board-line); }
+.side-top    .tile-color-bar { width: 100%; height: 19%; min-height: 8px; border-top: 1px solid var(--board-line); }
+.side-left   .tile-color-bar { height: 100%; width: 19%; min-width: 8px; flex-direction: column; border-left: 1px solid var(--board-line); }
+.side-right  .tile-color-bar { height: 100%; width: 19%; min-width: 8px; flex-direction: column; border-right: 1px solid var(--board-line); }
 
 /* House / Hotel indicators inside color bar */
 .b-house {
@@ -764,19 +787,22 @@ h1, h2, h3, .font-display {
 .side-right  .tile-owner-stripe { right: 0; top: 0; bottom: 0; width: 4px; }
 
 .tile-inner {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 1px;
+  padding: 3px 1.5px;
   z-index: 1;
 }
-.side-bottom.has-color .tile-inner { padding-top: 23%; padding-bottom: 3px; }
-.side-top.has-color    .tile-inner { padding-bottom: 24%; padding-top: 2px; }
-.side-left.has-color   .tile-inner { padding-right: 22%; }
-.side-right.has-color  .tile-inner { padding-left: 22%; }
+.side-bottom .tile-inner { padding-bottom: 5px; }
+.side-top    .tile-inner { padding-top: 5px; }
+.side-left   .tile-inner { padding-left: 4px; }
+.side-right  .tile-inner { padding-right: 4px; }
 
 .tile-name {
   font-size: clamp(5.5px, 1.32vw, 8.8px);
@@ -1796,4 +1822,137 @@ h1, h2, h3, .font-display {
 @keyframes popupSlideIn {
   from { opacity: 0; transform: translateY(-18px) scale(0.92); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ================= MOBİL BÜYÜTÜLMÜŞ MASA & ÇOK KADEMELİ ZOOM ================= */
+.turn-zoom-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(234, 179, 8, 0.5);
+  background: rgba(234, 179, 8, 0.16);
+  color: #fef08a;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.turn-zoom-btn:active { transform: scale(0.94); }
+
+.board-viewport.zoom-1,
+.board-viewport.zoom-2 {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.board-viewport.zoom-1 .monopoly-board {
+  width: max(560px, 148cqw);
+  height: max(560px, 148cqw);
+}
+.board-viewport.zoom-2 .monopoly-board {
+  width: max(760px, 195cqw);
+  height: max(760px, 195cqw);
+}
+
+/* Mobil ekranlarda oyun masasını kenardan kenara ve dikeyde büyüt */
+@media (max-width: 959px) {
+  .game-topbar {
+    height: 48px;
+    padding: 0 8px;
+  }
+  .me-avatar { width: 32px; height: 32px; font-size: 1.08rem; }
+  .icon-btn { width: 34px; height: 34px; font-size: 0.96rem; }
+  .cash-amount { font-size: 0.98rem; }
+
+  .local-switcher {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+  .switcher-pill {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+
+  .board-pane {
+    padding: 2px 0 2px;
+    gap: 3px;
+  }
+  .turn-strip {
+    width: calc(100% - 10px);
+    padding: 4px 8px;
+    font-size: 0.74rem;
+    border-radius: 8px;
+  }
+  .board-viewport {
+    padding: 0;
+  }
+
+  /* Telefon dikey ekranında tam genişlik + dikeyde %134'e kadar genişleyerek dev masa */
+  .monopoly-board {
+    width: 100cqw;
+    height: min(100cqh, 134cqw);
+    border-radius: 3px;
+    padding: 1.5px;
+    gap: 1px;
+    grid-template-columns: 1.46fr repeat(9, 1fr) 1.46fr;
+    grid-template-rows: 1.46fr repeat(9, 1fr) 1.46fr;
+  }
+
+  /* Mobilde daha büyük ve net yazılar, piyonlar ve 3D zarlar */
+  .tile-name {
+    font-size: clamp(6.4px, 1.72vw, 9.8px);
+    line-height: 1.05;
+  }
+  .tile-price {
+    font-size: clamp(6.2px, 1.6vw, 9.2px);
+  }
+  .tile-corner .tile-icon {
+    font-size: clamp(16px, 4.4vw, 24px);
+  }
+  .tile-corner .tile-name {
+    font-size: clamp(7.2px, 1.85vw, 10.5px);
+  }
+  .pawn-chip {
+    width: clamp(19px, 4.8vw, 25px);
+    height: clamp(19px, 4.8vw, 25px);
+    font-size: clamp(11px, 2.8vw, 15px);
+  }
+  .die {
+    width: clamp(42px, 11vw, 54px);
+    height: clamp(42px, 11vw, 54px);
+  }
+  .center-logo {
+    font-size: clamp(1.1rem, 4.2vw, 1.65rem);
+    padding: 5px 14px;
+  }
+
+  /* Zoomlu modda daha da büyük fontlar */
+  .board-viewport.zoom-1 .tile-name,
+  .board-viewport.zoom-2 .tile-name {
+    font-size: 10.5px;
+  }
+  .board-viewport.zoom-1 .tile-price,
+  .board-viewport.zoom-2 .tile-price {
+    font-size: 9.5px;
+  }
+  .board-viewport.zoom-1 .pawn-chip,
+  .board-viewport.zoom-2 .pawn-chip {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+  }
+
+  .action-dock {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .dock-row .btn {
+    min-height: 41px;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+  }
+  .mobile-bottom-nav {
+    height: calc(50px + var(--safe-bottom));
+  }
+  .mnav-ico { font-size: 1.1rem; }
+  .mnav-btn { font-size: 0.66rem; }
 }

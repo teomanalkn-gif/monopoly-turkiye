@@ -234,7 +234,8 @@
         <div class="board-pane active-pane" id="pane-board">
           <div class="turn-strip" id="turn-strip">
             <span class="turn-dot"></span>
-            <span id="turn-strip-text">Oyun hazırlanıyor...</span>
+            <span id="turn-strip-text" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Oyun hazırlanıyor...</span>
+            <button type="button" class="turn-zoom-btn" id="btn-strip-zoom" title="Masa Boyutunu Değiştir">🔍 1x</button>
           </div>
 
           <div class="board-viewport" id="board-viewport">
