@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f241c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Monopoly Türkiye — Çok Oyunculu Mobil Web Oyunu</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23dc2626'/><rect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%23fef3c7' stroke-width='3'/><text x='32' y='44' font-family='sans-serif' font-weight='900' font-size='34' text-anchor='middle' fill='%23ffffff'>M</text></svg>" />
+  <meta name="description" content="Monopoly Türkiye'yi telefonunuzdan arkadaşlarınızla canlı oynayın! Klasik İstanbul semtleri ve 22 Şehir haritaları, kişisel tapu cüzdanı, açık artırma, takas ve tam resmi kurallar." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== LOBBY / ANA EKRAN ==================== -->
+    <main id="screen-lobby" class="screen active">
+      <div class="lobby-shell">
+        <header class="lobby-hero">
+          <div class="monopoly-ribbon">
+            <span class="ribbon-sub">KLASİK EMLAK TİCARET OYUNU</span>
+            <h1 class="ribbon-title">MONOPOLY <span>TÜRKİYE</span></h1>
+          </div>
+          <p class="lobby-tagline">Telefonundan oda kur, arkadaşlarını davet et; kendi tapularını, nakdini ve kartlarını anlık yönet.</p>
+        </header>
+
+        <!-- Mod Seçici -->
+        <nav class="mode-tabs" role="tablist" aria-label="Oyun Modu">
+          <button class="mode-tab active" data-mode="online-host" id="tab-online-host">
+            <span class="tab-ico">📱</span>
+            <span>Oda Kur</span>
+          </button>
+          <button class="mode-tab" data-mode="online-join" id="tab-online-join">
+            <span class="tab-ico">🔗</span>
+            <span>Odaya Katıl</span>
+          </button>
+          <button class="mode-tab" data-mode="local" id="tab-local">
+            <span class="tab-ico">🎲</span>
+            <span>Tek Cihaz / Bot</span>
+          </button>
+        </nav>
+
+        <!-- PANEL 1: ONLINE ODA KUR -->
+        <section class="lobby-card" id="panel-online-host">
+          <div id="host-setup-view">
+            <div class="form-group">
+              <label for="host-name">Oyuncu Adın (Karakter 1)</label>
+              <input id="host-name" type="text" maxlength="16" placeholder="Örn: Ahmet" value="" />
+            </div>
+
+            <div class="form-group">
+              <label>Piyonunu Seç</label>
+              <div class="token-grid" id="host-token-grid"></div>
+            </div>
+
+            <div class="form-group">
+              <label>Harita Seçimi</label>
+              <div class="edition-picker" id="host-edition-picker">
+                <button type="button" class="edition-btn active" data-edition="istanbul">
+                  <strong>Klasik İstanbul</strong>
+                  <small>Kasımpaşa'dan Yeniköy'e</small>
+                </button>
+                <button type="button" class="edition-btn" data-edition="turkiye">
+                  <strong>Türkiye 22 Şehir</strong>
+                  <small>Antalya'dan İstanbul & Giresun'a</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="rules-toggles">
+              <label class="toggle-row">
+                <input type="checkbox" id="host-rule-go400" />
+                <span>Başlangıç karesinde tam durunca ₺400 ver</span>
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="host-rule-parking" />
+                <span>Vergiler Ücretsiz Otopark'ta biriksin</span>
+              </label>
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block" id="btn-create-room">
+              🚀 Canlı Oda Oluştur
+            </button>
+            <p class="hint-text">Ücretsiz WebRTC bağlantısı ile herkes kendi telefonundan bağlanır.</p>
+          </div>
+
+          <!-- ODA AÇILDIKTAN SONRAKİ BEKLEME ODASI -->
+          <div id="host-waiting-view" class="hidden">
+            <div class="room-code-box">
+              <span class="room-code-label">ODA KODU</span>
+              <div class="room-code-value" id="display-room-code">-----</div>
+              <div class="room-share-actions">
+                <button class="btn btn-secondary btn-sm" id="btn-copy-link">📋 Davet Linkini Kopyala</button>
+                <button class="btn btn-secondary btn-sm" id="btn-share-native">📤 Paylaş</button>
+              </div>
+              <p class="room-link-preview" id="display-room-link"></p>
+            </div>
+
+            <div class="roster-header">
+              <h3>Odadaki Oyuncular (<span id="host-player-count">1</span>/6)</h3>
+              <button class="btn btn-ghost btn-xs" id="btn-add-online-bot">+ Bot Ekle</button>
+            </div>
+            <div class="roster-list" id="host-roster-list"></div>
+
+            <div class="waiting-actions">
+              <button class="btn btn-primary btn-lg btn-block" id="btn-start-online-game" disabled>
+                🎲 Oyunu Başlat (En az 2 oyuncu)
+              </button>
+              <button class="btn btn-ghost btn-sm btn-block" id="btn-close-room">Odayı Kapat</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 2: ONLINE ODAYA KATIL -->
+        <section class="lobby-card hidden" id="panel-online-join">
+          <div id="guest-form-view">
+            <div class="form-group">
+              <label for="join-code">5 Haneli Oda Kodu</label>
+              <input id="join-code" class="code-input" type="text" maxlength="6" placeholder="ÖRN: K7M4P" autocomplete="off" autocapitalize="characters" />
+            </div>
+
+            <div class="form-group">
+              <label for="join-name">Oyuncu Adın</label>
+              <input id="join-name" type="text" maxlength="16" placeholder="Örn: Zeynep" />
+            </div>
+
+            <div class="form-group">
+              <label>Piyonunu Seç</label>
+              <div class="token-grid" id="guest-token-grid"></div>
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block" id="btn-join-room">
+              🔗 Odaya Bağlan
+            </button>
+          </div>
+
+          <div id="guest-waiting-view" class="hidden">
+            <div class="connected-pill">🟢 Odaya Bağlandı: <strong id="guest-room-code">-----</strong></div>
+            <p class="hint-text">Oda sahibi oyunu başlattığında tahta otomatik açılacak.</p>
+            <div class="roster-header">
+              <h3>Oyuncu Sırası</h3>
+            </div>
+            <div class="roster-list" id="guest-roster-list"></div>
+            <button class="btn btn-ghost btn-sm btn-block" id="btn-leave-room">Odadan Ayrıl</button>
+          </div>
+        </section>
+
+        <!-- PANEL 3: TEK CİHAZ / YAPAY ZEKA -->
+        <section class="lobby-card hidden" id="panel-local">
+          <div class="form-group">
+            <label>Harita Seçimi</label>
+            <div class="edition-picker" id="local-edition-picker">
+              <button type="button" class="edition-btn active" data-edition="istanbul">
+                <strong>Klasik İstanbul</strong>
+                <small>Kasımpaşa'dan Yeniköy'e</small>
+              </button>
+              <button type="button" class="edition-btn" data-edition="turkiye">
+                <strong>Türkiye 22 Şehir</strong>
+                <small>Antalya'dan İstanbul & Giresun'a</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="roster-header">
+            <h3>Karakterler (2–6 Oyuncu)</h3>
+            <div class="roster-btns">
+              <button class="btn btn-secondary btn-xs" id="btn-local-add-human">+ Oyuncu</button>
+              <button class="btn btn-ghost btn-xs" id="btn-local-add-bot">+ Bot</button>
+            </div>
+          </div>
+          <div class="local-players-editor" id="local-players-list"></div>
+
+          <div class="rules-toggles">
+            <label class="toggle-row">
+              <input type="checkbox" id="local-rule-go400" />
+              <span>Başlangıç karesinde tam durunca ₺400 ver</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="local-rule-parking" />
+              <span>Vergiler Ücretsiz Otopark'ta biriksin</span>
+            </label>
+          </div>
+
+          <button class="btn btn-primary btn-lg btn-block" id="btn-start-local-game">
+            🎲 Oyuna Başla
+          </button>
+        </section>
+
+        <footer class="lobby-footer">
+          <span>Resmi Monopoly Kuralları • 32 Ev & 12 Otel • Açık Artırma • Takas • İpotek</span>
+        </footer>
+      </div>
+    </main>
+
+    <!-- ==================== OYUN EKRANI ==================== -->
+    <section id="screen-game" class="screen">
+      <!-- Üst Kişisel Durum Çubuğu -->
+      <header class="game-topbar">
+        <div class="topbar-me" id="topbar-me">
+          <span class="me-avatar" id="me-avatar">🎩</span>
+          <div class="me-meta">
+            <div class="me-title">
+              <span class="me-slot-badge" id="me-slot-badge">K1</span>
+              <strong id="me-name">Karakter 1</strong>
+            </div>
+            <div class="me-sub" id="me-sub">Başlangıç</div>
+          </div>
+        </div>
+
+        <div class="topbar-cash-wrap">
+          <span class="cash-label">NAKİT</span>
+          <strong class="cash-amount" id="me-cash">₺1.500</strong>
+        </div>
+
+        <div class="topbar-controls">
+          <button class="icon-btn" id="btn-toggle-zoom" title="Tahtayı Yakınlaştır" aria-label="Yakınlaştır">🔍</button>
+          <button class="icon-btn" id="btn-toggle-sound" title="Ses Aç/Kapat" aria-label="Ses">🔊</button>
+          <button class="icon-btn" id="btn-open-menu" title="Menü" aria-label="Menü">☰</button>
+        </div>
+      </header>
+
+      <!-- Tek Cihaz Modunda Karakter Geçiş Şeridi -->
+      <div class="local-switcher hidden" id="local-switcher"></div>
+
+      <!-- Ana Oyun Gövdesi (Masaüstünde yan yana, Mobilde sekme kontrollü) -->
+      <div class="game-layout">
+        <!-- SOL: İnteraktif Monopoly Tahtası -->
+        <div class="board-pane active-pane" id="pane-board">
+          <div class="turn-strip" id="turn-strip">
+            <span class="turn-dot"></span>
+            <span id="turn-strip-text">Oyun hazırlanıyor...</span>
+          </div>
+
+          <div class="board-viewport" id="board-viewport">
+            <div class="monopoly-board" id="monopoly-board">
+              <!-- 40 Kare + Merkez Panel JS ile oluşturulur -->
+            </div>
+          </div>
+        </div>
+
+        <!-- SAĞ / MOBİL SEKMELER: Kişisel Cüzdan, Oyuncular, Günlük -->
+        <aside class="side-pane">
+          <!-- Masaüstü Sekme Başlıkları -->
+          <div class="desktop-side-tabs" id="desktop-side-tabs">
+            <button class="dtab active" data-side="wallet">🃏 Mülklerim <span class="badge" id="badge-my-props-d">0</span></button>
+            <button class="dtab" data-side="players">👥 Oyuncular</button>
+            <button class="dtab" data-side="log">📜 Günlük</button>
+          </div>
+
+          <!-- SEKME: MÜLKLERİM & KARTLARIM -->
+          <div class="side-view active-view" id="pane-wallet">
+            <div class="wallet-summary" id="wallet-summary"></div>
+            <div class="wallet-cards" id="wallet-cards"></div>
+          </div>
+
+          <!-- SEKME: OYUNCULAR -->
+          <div class="side-view" id="pane-players">
+            <div class="players-list" id="players-list"></div>
+          </div>
+
+          <!-- SEKME: GÜNLÜK -->
+          <div class="side-view" id="pane-log">
+            <div class="log-list" id="log-list"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Yapışkan Aksiyon Çubuğu (Zar At, Satın Al, Turu Bitir, Takas...) -->
+      <div class="action-dock" id="action-dock"></div>
+
+      <!-- Mobil Alt Navigasyon Çubuğu -->
+      <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+        <button class="mnav-btn active" data-mtab="board">
+          <span class="mnav-ico">🗺️</span>
+          <span>Tahta</span>
+        </button>
+        <button class="mnav-btn" data-mtab="wallet">
+          <span class="mnav-ico">🃏</span>
+          <span>Mülklerim</span>
+          <span class="mnav-badge" id="badge-my-props-m">0</span>
+        </button>
+        <button class="mnav-btn" data-mtab="players">
+          <span class="mnav-ico">👥</span>
+          <span>Oyuncular</span>
+        </button>
+        <button class="mnav-btn" data-mtab="log">
+          <span class="mnav-ico">📜</span>
+          <span>Günlük</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ==================== MODALLAR ==================== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-container" class="modal-card"></div>
+    </div>
+
+    <!-- Bildirim Toastları -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
