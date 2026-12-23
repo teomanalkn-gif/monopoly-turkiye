@@ -1956,3 +1956,133 @@ h1, h2, h3, .font-display {
   .mnav-ico { font-size: 1.1rem; }
   .mnav-btn { font-size: 0.66rem; }
 }
+
+/* ================= ŞEHİR / SEMT SİMGESEL ÇİZİMLERİ & POP-UP KAPATMA (X) ================= */
+.landmark-art {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  line-height: 0;
+  border-bottom: 2px solid #17251d;
+  background: #0f172a;
+}
+.landmark-art.compact {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.landmark-art svg {
+  display: block;
+  width: 100%;
+}
+.landmark-caption {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  background: rgba(11, 24, 19, 0.78);
+  backdrop-filter: blur(4px);
+  color: #fef3c7;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(254, 243, 199, 0.25);
+}
+.landmark-art.compact .landmark-caption {
+  font-size: 0.64rem;
+  padding: 2px 7px;
+  left: 6px;
+  bottom: 4px;
+}
+
+.auction-landmark-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong);
+}
+
+/* Pop-Up & Toast Kapatma (✕) Butonları — Dokunulabilir ve Anında Kapanır */
+.event-popup {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ep-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.ep-close:hover { background: rgba(239, 68, 68, 0.35); color: #fff; }
+.ep-close:active { transform: scale(0.9); }
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.toast-text { flex: 1; }
+.toast-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.toast-close:hover { background: rgba(239, 68, 68, 0.4); }
+
+.modal-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tapu-header {
+  position: relative;
+  padding-left: 38px;
+  padding-right: 38px;
+}
+.tapu-close-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.36);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.tapu-close-x:hover { background: rgba(0, 0, 0, 0.55); }

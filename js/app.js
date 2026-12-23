@@ -18,6 +18,7 @@ import {
 } from './engine.js';
 import { RoomNetwork, getOrCreateClientId } from './net.js';
 import { sfx } from './sfx.js';
+import { renderLandmarkSvg } from './landmarks.js';
 
 // ================= UYGULAMA DURUMU =================
 const app = {
@@ -86,13 +87,29 @@ function showToast(msg, isError = false) {
   const wrap = $('#toast-container');
   const el = document.createElement('div');
   el.className = `toast${isError ? ' error' : ''}`;
-  el.textContent = msg;
+  el.innerHTML = `
+    <span class="toast-text">${escapeHtml(msg)}</span>
+    <button type="button" class="toast-close" aria-label="Bildirimi Kapat" title="Kapat">✕</button>
+  `;
   wrap.appendChild(el);
-  setTimeout(() => {
+
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timer);
     el.style.opacity = '0';
-    el.style.transition = 'opacity 0.25s';
-    setTimeout(() => el.remove(), 260);
-  }, 3000);
+    el.style.transition = 'opacity 0.2s';
+    setTimeout(() => el.remove(), 210);
+  };
+
+  el.querySelector('.toast-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    dismiss();
+  });
+  el.addEventListener('click', dismiss);
+
+  const timer = setTimeout(dismiss, 3000);
 }
 
 // ================= LOBBY UI =================
@@ -1012,8 +1029,8 @@ function showSingleEventPopup(ev) {
   const stack = $('#event-popup-stack');
   if (!stack) return;
 
-  // En fazla 3 pop-up aynı anda ekranda dursun
-  while (stack.children.length >= 3) {
+  // En fazla 2 pop-up aynı anda ekranda dursun (tahtayı kapatmasın)
+  while (stack.children.length >= 2) {
     stack.firstElementChild.remove();
   }
 
@@ -1026,13 +1043,26 @@ function showSingleEventPopup(ev) {
       <div class="ep-sub">${escapeHtml(sub)}</div>
     </div>
     <div class="ep-amount ${amountClass}">${escapeHtml(amountText)}</div>
+    <button type="button" class="ep-close" aria-label="Pop-up Kapat" title="Kapat">✕</button>
   `;
   stack.appendChild(card);
 
-  setTimeout(() => {
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timer);
     card.classList.add('leaving');
-    setTimeout(() => card.remove(), 320);
-  }, 3600);
+    setTimeout(() => card.remove(), 260);
+  };
+
+  card.querySelector('.ep-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    dismiss();
+  });
+  card.addEventListener('click', dismiss);
+
+  const timer = setTimeout(dismiss, 3400);
 }
 
 function playEventSound(ev) {
@@ -1421,6 +1451,7 @@ function renderWallet() {
         <span>${tile.icon ? tile.icon + ' ' : ''}${escapeHtml(tile.name)}</span>
         ${mono ? '<span class="monopoly-tag">★ TEKEL</span>' : `<span>${formatMoney(tile.price)}</span>`}
       </div>
+      ${renderLandmarkSvg(st.edition, tid, true)}
       <div class="deed-mini-body">
         <div class="deed-mini-meta">
           <span>Durum: <strong>${buildingsText}</strong></span>
@@ -1738,6 +1769,8 @@ function renderSystemModals() {
         <div style="font-size:0.78rem;color:var(--text-muted)">Liste Fiyatı: ${formatMoney(tile.price)}</div>
       </div>
 
+      ${renderLandmarkSvg(st.edition, tile.id, true) ? `<div class="auction-landmark-wrap">${renderLandmarkSvg(st.edition, tile.id, true)}</div>` : ''}
+
       <div class="auction-bid-box">
         <div style="font-size:0.74rem;color:var(--text-muted)">EN YÜKSEK TEKLİF</div>
         <div class="auction-current-bid">${auc.highestBid > 0 ? formatMoney(auc.highestBid) : 'Henüz yok'}</div>
@@ -1899,9 +1932,11 @@ function openDeedModal(tileId) {
   box.innerHTML = `
     <div class="tapu-card">
       <div class="tapu-header" style="background:${headBg};color:${headFg}">
+        <button type="button" class="tapu-close-x" id="btn-close-modal-x" aria-label="Kapat" title="Kapat">✕</button>
         <div class="tapu-sub">TAPU SENEDİ • ${formatMoney(tile.price)}</div>
         <div class="tapu-name">${tile.icon ? tile.icon + ' ' : ''}${escapeHtml(tile.name)}</div>
       </div>
+      ${renderLandmarkSvg(st.edition, tile.id, false)}
       <div class="tapu-body">
         ${rowsHtml}
         <div class="tapu-row" style="margin-top:6px;padding-top:8px;border-top:2px solid #17251d">
@@ -1913,6 +1948,7 @@ function openDeedModal(tileId) {
     <button class="btn btn-secondary btn-block" id="btn-close-modal">Kapat</button>
   `;
   $('#btn-close-modal').addEventListener('click', closeManualModal);
+  $('#btn-close-modal-x')?.addEventListener('click', closeManualModal);
   backdrop.classList.remove('hidden');
 }
 
