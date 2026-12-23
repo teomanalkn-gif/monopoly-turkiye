@@ -2086,3 +2086,30 @@ h1, h2, h3, .font-display {
   padding: 0;
 }
 .tapu-close-x:hover { background: rgba(0, 0, 0, 0.55); }
+
+/* ================= MERKEZ ŞEHİR SİMGESİ & İZMİR BAŞLIĞI ================= */
+.center-city-watermark {
+  position: absolute;
+  inset: 6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+}
+.center-top-row,
+.center-brand,
+.center-bottom-row {
+  position: relative;
+  z-index: 2;
+}
+.center-edition {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(0.88rem, 3vw, 1.35rem);
+  font-weight: 900;
+  color: #16402c;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  padding-left: 0.24em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}

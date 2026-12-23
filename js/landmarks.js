@@ -533,6 +533,66 @@ export function getLandmarkData(edition, tileId) {
   return map[tileId] || null;
 }
 
+export function renderCenterEmblemSvg(edition) {
+  if (edition === 'turkiye') {
+    return `
+      <div class="center-city-watermark" aria-hidden="true">
+        <svg viewBox="0 0 240 240" width="100%" height="100%">
+          <circle cx="120" cy="120" r="96" fill="none" stroke="#1b4332" stroke-width="2" stroke-dasharray="4 5" opacity="0.45"/>
+          <path d="M108 66 A42 42 0 1 0 108 150 A34 34 0 1 1 108 66 Z" fill="#1b4332" opacity="0.22"/>
+          <polygon points="148,96 153,110 168,110 156,119 161,133 148,124 135,133 140,119 128,110 143,110" fill="#1b4332" opacity="0.22"/>
+          <path d="M36 176 Q120 156 204 176" stroke="#1b4332" stroke-width="2.5" fill="none" opacity="0.32"/>
+        </svg>
+      </div>
+    `;
+  }
+
+  // İzmir Şehir Simgesi: Tarihi Konak Saat Kulesi, Palmiyeler, Martılar ve Körfez Dalgaları
+  return `
+    <div class="center-city-watermark" aria-hidden="true">
+      <svg viewBox="0 0 260 260" width="100%" height="100%">
+        <circle cx="130" cy="130" r="106" fill="none" stroke="#1b4332" stroke-width="2" stroke-dasharray="5 6" opacity="0.38"/>
+        <circle cx="130" cy="130" r="92" fill="#1b4332" opacity="0.06"/>
+
+        <!-- Martılar -->
+        <path d="M58 78 Q66 71 74 78 Q82 71 90 78" stroke="#1b4332" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.36"/>
+        <path d="M174 68 Q181 62 188 68 Q195 62 202 68" stroke="#1b4332" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.32"/>
+
+        <!-- Sol & Sağ Kordon Palmiyeleri -->
+        <path d="M72 190 Q76 154 68 128" stroke="#1b4332" stroke-width="3.2" fill="none" opacity="0.3"/>
+        <path d="M68 128 Q50 120 42 132 M68 128 Q56 112 72 110 M68 128 Q84 118 90 130 M68 128 Q54 132 48 144" stroke="#1b4332" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.3"/>
+
+        <path d="M188 190 Q184 154 192 128" stroke="#1b4332" stroke-width="3.2" fill="none" opacity="0.3"/>
+        <path d="M192 128 Q210 120 218 132 M192 128 Q204 112 188 110 M192 128 Q176 118 170 130 M192 128 Q206 132 212 144" stroke="#1b4332" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.3"/>
+
+        <!-- İZMİR SAAT KULESİ -->
+        <g fill="#1b4332" opacity="0.28">
+          <!-- Tepelik & Alem -->
+          <line x1="130" y1="30" x2="130" y2="48" stroke="#1b4332" stroke-width="2.6"/>
+          <path d="M117 62 Q130 40 143 62 Z"/>
+          <!-- Üst Kubbe & Saat Katı -->
+          <rect x="115" y="62" width="30" height="28" rx="2"/>
+          <circle cx="130" cy="76" r="8.5" fill="#e4f2e2"/>
+          <line x1="130" y1="76" x2="130" y2="70.5" stroke="#1b4332" stroke-width="2" stroke-linecap="round"/>
+          <line x1="130" y1="76" x2="134.5" y2="76" stroke="#1b4332" stroke-width="2" stroke-linecap="round"/>
+          <!-- Gövde -->
+          <rect x="111" y="90" width="38" height="4" rx="1"/>
+          <rect x="116" y="94" width="28" height="62"/>
+          <rect x="123" y="106" width="14" height="22" rx="7" fill="#e4f2e2"/>
+          <!-- Geniş Sekizgen Taban & Çeşmeler -->
+          <rect x="106" y="156" width="48" height="10" rx="2"/>
+          <rect x="96" y="166" width="68" height="14" rx="2"/>
+          <rect x="86" y="180" width="88" height="10" rx="2"/>
+        </g>
+
+        <!-- İzmir Körfezi Dalgaları -->
+        <path d="M46 202 Q74 195 102 202 T158 202 T214 202" stroke="#0369a1" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.3"/>
+        <path d="M66 212 Q98 206 130 212 T194 212" stroke="#0369a1" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.24"/>
+      </svg>
+    </div>
+  `;
+}
+
 export function renderLandmarkSvg(edition, tileId, compact = false) {
   const data = getLandmarkData(edition, tileId);
   if (!data) return '';

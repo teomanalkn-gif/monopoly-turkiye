@@ -18,7 +18,7 @@ import {
 } from './engine.js';
 import { RoomNetwork, getOrCreateClientId } from './net.js';
 import { sfx } from './sfx.js';
-import { renderLandmarkSvg } from './landmarks.js';
+import { renderLandmarkSvg, renderCenterEmblemSvg } from './landmarks.js';
 
 // ================= UYGULAMA DURUMU =================
 const app = {
@@ -1250,6 +1250,8 @@ function renderBoardCenter() {
   const showBadge = app.dicePhase === 'landed' && st.rollSeq > 0;
 
   center.innerHTML = `
+    ${renderCenterEmblemSvg(st.edition)}
+
     <div class="center-top-row">
       <div class="deck-pill deck-chest">📦 KAMU FONU</div>
       <div class="deck-pill deck-chance">❓ ŞANS</div>

@@ -76,8 +76,8 @@ const BASE_TEMPLATE = [
 
 const BOARD_NAMES = {
   izmir: {
-    title: 'Monopoly İzmir (Ege Özel)',
-    subtitle: 'Sosyal Gelişmişliğe Göre İzmir, Kozak & Ayvalık',
+    title: 'Monopoly İzmir',
+    subtitle: 'İZMİR',
     names: {
       0:  { name: 'Başlangıç',                short: 'BAŞLA' },
       // Kahverengi — Kırsal & Yayla Kademesi (En Ekonomik)
@@ -131,7 +131,7 @@ const BOARD_NAMES = {
   },
   turkiye: {
     title: 'Monopoly Türkiye (22 Şehir)',
-    subtitle: 'Resmi 22 İl Sürümü',
+    subtitle: 'TÜRKİYE',
     names: {
       0:  { name: 'Başlangıç',            short: 'BAŞLA' },
       1:  { name: 'Antalya',              short: 'Antalya' },
