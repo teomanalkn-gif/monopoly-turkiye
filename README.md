@@ -4,7 +4,7 @@ Resmi Monopoly kurallarına birebir sadık, telefonlara özel optimize edilmiş 
 
 ## Özellikler
 - **İki Resmi Harita:**
-  - **Klasik İstanbul:** Kasımpaşa'dan Yeniköy'e tüm efsanevi semtler, vapur iskeleleri, tren garları ve idareler.
+  - **İzmir İlçeleri (+Kozak & Ayvalık):** Sosyal gelişmişlik sırasına göre Kiraz ve Kozak'tan Bergama, Foça, Bayraklı, Ayvalık, Konak, Karşıyaka, Urla ve Çeşme'ye tüm İzmir ve Kuzey Ege durakları.
   - **Türkiye 22 Şehir:** Antalya'dan İstanbul & Giresun'a 22 şehirli resmi Monopoly Türkiye tahtası.
 - **Çoklu Telefon (Canlı Oda):** Ücretsiz PeerJS WebRTC bağlantısıyla oda kurup 5 haneli oda kodu veya davet linkiyle 2–6 kişi kendi telefonundan aynı anda oynayabilir.
 - **Kişisel Oyuncu Ekranı:** Her oyuncu kendi telefonunda kendi karakterini (K1, K2, K3...), nakdini, toplam servetini, **Mülklerim** sekmesindeki Tapu Senetlerini, Kodesten Çıkış kartlarını ve bina/ipotek işlemlerini anlık takip eder.

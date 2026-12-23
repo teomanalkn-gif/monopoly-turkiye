@@ -75,50 +75,58 @@ const BASE_TEMPLATE = [
 ];
 
 const BOARD_NAMES = {
-  istanbul: {
-    title: 'Monopoly Klasik İstanbul',
-    subtitle: 'Efsanevi İstanbul Semtleri',
+  izmir: {
+    title: 'Monopoly İzmir (Ege Özel)',
+    subtitle: 'Sosyal Gelişmişliğe Göre İzmir, Kozak & Ayvalık',
     names: {
-      0:  { name: 'Başlangıç',            short: 'BAŞLA' },
-      1:  { name: 'Kasımpaşa',            short: 'Kasımpaşa' },
-      2:  { name: 'Kamu Fonu',            short: 'Kamu Fonu' },
-      3:  { name: 'Dolapdere',            short: 'Dolapdere' },
-      4:  { name: 'Gelir Vergisi',        short: 'Gelir Verg.' },
-      5:  { name: 'Haydarpaşa Garı',      short: 'Haydarpaşa', icon: '🚂' },
-      6:  { name: 'Sultanahmet',          short: 'Sultanahmet' },
-      7:  { name: 'Şans',                 short: 'Şans' },
-      8:  { name: 'Karaköy',              short: 'Karaköy' },
-      9:  { name: 'Sirkeci',              short: 'Sirkeci' },
-      10: { name: 'Kodes / Ziyaretçi',    short: 'KODES' },
-      11: { name: 'Beyoğlu',              short: 'Beyoğlu' },
-      12: { name: 'Elektrik İdaresi',     short: 'Elektrik', icon: '⚡' },
-      13: { name: 'Beşiktaş',             short: 'Beşiktaş' },
-      14: { name: 'Taksim',               short: 'Taksim' },
-      15: { name: 'Kadıköy İskelesi',     short: 'Kadıköy İsk.', icon: '⛴️' },
-      16: { name: 'Harbiye',              short: 'Harbiye' },
-      17: { name: 'Kamu Fonu',            short: 'Kamu Fonu' },
-      18: { name: 'Şişli',                short: 'Şişli' },
-      19: { name: 'Mecidiyeköy',          short: 'Mecidiyeköy' },
-      20: { name: 'Ücretsiz Otopark',     short: 'OTOPARK' },
-      21: { name: 'Bostancı',             short: 'Bostancı' },
-      22: { name: 'Şans',                 short: 'Şans' },
-      23: { name: 'Erenköy',              short: 'Erenköy' },
-      24: { name: 'Caddebostan',          short: 'Caddebostan' },
-      25: { name: 'Kabataş İskelesi',     short: 'Kabataş İsk.', icon: '⛴️' },
-      26: { name: 'Nişantaşı',            short: 'Nişantaşı' },
-      27: { name: 'Teşvikiye',            short: 'Teşvikiye' },
-      28: { name: 'Sular İdaresi',        short: 'Sular İd.', icon: '💧' },
-      29: { name: 'Maçka',                short: 'Maçka' },
-      30: { name: 'Kodese Gir!',          short: 'KODESE GİR' },
-      31: { name: 'Levent',               short: 'Levent' },
-      32: { name: 'Etiler',               short: 'Etiler' },
-      33: { name: 'Kamu Fonu',            short: 'Kamu Fonu' },
-      34: { name: 'Bebek',                short: 'Bebek' },
-      35: { name: 'Sirkeci Garı',         short: 'Sirkeci Gar', icon: '🚂' },
-      36: { name: 'Şans',                 short: 'Şans' },
-      37: { name: 'Tarabya',              short: 'Tarabya' },
-      38: { name: 'Lüks Vergisi',         short: 'Lüks Verg.' },
-      39: { name: 'Yeniköy',              short: 'Yeniköy' },
+      0:  { name: 'Başlangıç',                short: 'BAŞLA' },
+      // Kahverengi — Kırsal & Yayla Kademesi (En Ekonomik)
+      1:  { name: 'Kiraz',                    short: 'Kiraz' },
+      2:  { name: 'Kamu Fonu',                short: 'Kamu Fonu' },
+      3:  { name: 'Kozak',                    short: 'Kozak' },
+      4:  { name: 'Gelir Vergisi',            short: 'Gelir Verg.' },
+      5:  { name: 'Alsancak Garı (İZBAN)',    short: 'Alsancak', icon: '🚂' },
+      // Açık Mavi — Tarihi & Gelişen İç İlçeler
+      6:  { name: 'Ödemiş',                   short: 'Ödemiş' },
+      7:  { name: 'Şans',                     short: 'Şans' },
+      8:  { name: 'Tire',                     short: 'Tire' },
+      9:  { name: 'Bergama',                  short: 'Bergama' },
+      10: { name: 'Kodes / Ziyaretçi',        short: 'KODES' },
+      // Pembe — Sanayi & Büyüyen Koridor
+      11: { name: 'Torbalı',                  short: 'Torbalı' },
+      12: { name: 'Gediz Elektrik',           short: 'Gediz Elk.', icon: '⚡' },
+      13: { name: 'Menemen',                  short: 'Menemen' },
+      14: { name: 'Aliağa',                   short: 'Aliağa' },
+      15: { name: 'Konak İskelesi',           short: 'Konak İsk.', icon: '⛴️' },
+      // Turuncu — Kuzey Ege & Tarihi Kıyı İlçeleri
+      16: { name: 'Dikili',                   short: 'Dikili' },
+      17: { name: 'Kamu Fonu',                short: 'Kamu Fonu' },
+      18: { name: 'Selçuk',                   short: 'Selçuk' },
+      19: { name: 'Foça',                     short: 'Foça' },
+      20: { name: 'Ücretsiz Otopark',         short: 'OTOPARK' },
+      // Kırmızı — Büyük Kent & İş Merkezleri
+      21: { name: 'Buca',                     short: 'Buca' },
+      22: { name: 'Şans',                     short: 'Şans' },
+      23: { name: 'Gaziemir',                 short: 'Gaziemir' },
+      24: { name: 'Bayraklı',                 short: 'Bayraklı' },
+      25: { name: 'Karşıyaka İskelesi',       short: 'KSK İskele', icon: '⛴️' },
+      // Sarı — Yüksek Gelişmişlik & Gözde Sahiller
+      26: { name: 'Bornova',                  short: 'Bornova' },
+      27: { name: 'Balçova',                  short: 'Balçova' },
+      28: { name: 'İZSU Sular İdaresi',       short: 'İZSU Sular', icon: '💧' },
+      29: { name: 'Ayvalık',                  short: 'Ayvalık' },
+      30: { name: 'Kodese Gir!',              short: 'KODESE GİR' },
+      // Yeşil — İzmir'in En Gelişmiş Merkez & Sahil İlçeleri
+      31: { name: 'Konak',                    short: 'Konak' },
+      32: { name: 'Karşıyaka',                short: 'Karşıyaka' },
+      33: { name: 'Kamu Fonu',                short: 'Kamu Fonu' },
+      34: { name: 'Narlıdere',                short: 'Narlıdere' },
+      35: { name: 'Adnan Menderes Hav.',      short: 'A. Menderes', icon: '✈️' },
+      36: { name: 'Şans',                     short: 'Şans' },
+      // Lacivert — Zirve Gelişmişlik & En Yüksek Kira Değerleri
+      37: { name: 'Urla',                     short: 'Urla' },
+      38: { name: 'Lüks Vergisi',             short: 'Lüks Verg.' },
+      39: { name: 'Çeşme',                    short: 'Çeşme' },
     },
   },
   turkiye: {
@@ -169,8 +177,9 @@ const BOARD_NAMES = {
   },
 };
 
-export function getBoardConfig(edition = 'istanbul') {
-  const cfg = BOARD_NAMES[edition] || BOARD_NAMES.istanbul;
+export function getBoardConfig(edition = 'izmir') {
+  const key = BOARD_NAMES[edition] ? edition : 'izmir';
+  const cfg = BOARD_NAMES[key];
   const tiles = BASE_TEMPLATE.map((t) => ({
     ...t,
     name: cfg.names[t.id].name,
@@ -178,7 +187,7 @@ export function getBoardConfig(edition = 'istanbul') {
     icon: cfg.names[t.id].icon || null,
   }));
   return {
-    edition,
+    edition: key,
     title: cfg.title,
     subtitle: cfg.subtitle,
     tiles,
@@ -188,10 +197,10 @@ export function getBoardConfig(edition = 'istanbul') {
 export function buildChanceDeck(tiles) {
   return [
     { id: 'ch1',  deck: 'chance', text: 'Başlangıç noktasına ilerle. (₺200 al)', action: 'move', target: 0 },
-    { id: 'ch2',  deck: 'chance', text: `${tiles[24].name}'a ilerle. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 24 },
-    { id: 'ch3',  deck: 'chance', text: `${tiles[11].name}'na ilerle. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 11 },
-    { id: 'ch4',  deck: 'chance', text: `${tiles[39].name}'e doğru yürüyüşe çık. ${tiles[39].name} karesine ilerle.`, action: 'move', target: 39 },
-    { id: 'ch5',  deck: 'chance', text: `${tiles[5].name}'na git. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 5 },
+    { id: 'ch2',  deck: 'chance', text: `${tiles[24].name} karesine ilerle. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 24 },
+    { id: 'ch3',  deck: 'chance', text: `${tiles[11].name} karesine ilerle. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 11 },
+    { id: 'ch4',  deck: 'chance', text: `${tiles[39].name} turuna çık! Doğrudan ${tiles[39].name} karesine ilerle.`, action: 'move', target: 39 },
+    { id: 'ch5',  deck: 'chance', text: `${tiles[5].name} durağına git. Başlangıç'tan geçersen ₺200 al.`, action: 'move', target: 5 },
     { id: 'ch6',  deck: 'chance', text: 'En yakın Ulaşım/İstasyon karesine ilerle. Sahibi varsa kiranın 2 katını öde.', action: 'nearest_station' },
     { id: 'ch7',  deck: 'chance', text: 'En yakın Ulaşım/İstasyon karesine ilerle. Sahibi varsa kiranın 2 katını öde.', action: 'nearest_station' },
     { id: 'ch8',  deck: 'chance', text: 'En yakın İdare karesine (Elektrik/Sular) ilerle. Sahibi varsa zarın 10 katını öde.', action: 'nearest_utility' },

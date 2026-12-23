@@ -10,7 +10,7 @@ function shuffle(arr) {
   return copy;
 }
 
-export function createInitialGameState({ edition = 'istanbul', players = [], rules = {} }) {
+export function createInitialGameState({ edition = 'izmir', players = [], rules = {} }) {
   const board = getBoardConfig(edition);
   const properties = {};
   for (const tile of board.tiles) {

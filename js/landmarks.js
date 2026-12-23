@@ -1,35 +1,35 @@
 // Monopoly Türkiye — Simgesel Şehir ve Semt İllüstrasyonları (SVG Kartpostal Çizimleri)
 // Harici görsel bağımlılığı olmadan tüm İstanbul semtleri ve 22 Türk şehri için özel vektörel çizimler üretir.
 
-const ISTANBUL_ART = {
-  1:  { caption: 'Haliç Kıyısı & Tersane', sky: ['#1e293b', '#7c2d12', '#f59e0b'], scene: 'harbor' },
-  3:  { caption: 'Tarihi Taş Yokuş & Kemerler', sky: ['#2e1065', '#9d174d', '#fb923c'], scene: 'arches' },
-  5:  { caption: 'Tarihi Haydarpaşa Garı', sky: ['#0f172a', '#1e3a8a', '#38bdf8'], scene: 'haydarpasa' },
-  6:  { caption: 'Sultanahmet Camii Silueti', sky: ['#0c4a6e', '#0284c7', '#fde047'], scene: 'mosque6' },
-  8:  { caption: 'Galata Kulesi & Karaköy', sky: ['#172554', '#1d4ed8', '#93c5fd'], scene: 'galata' },
-  9:  { caption: 'Tarihi Yarımada & Sirkeci', sky: ['#0f172a', '#0369a1', '#bae6fd'], scene: 'bazaar' },
-  11: { caption: 'İstiklal Kırmızı Tramvayı', sky: ['#4a044e', '#be185d', '#fda4af'], scene: 'tram' },
-  12: { caption: 'İstanbul Elektrik İdaresi', sky: ['#0f172a', '#1e293b', '#facc15'], scene: 'electric' },
-  13: { caption: 'Beşiktaş Sahili & Kartal', sky: ['#3b0764', '#9d174d', '#f472b6'], scene: 'eagle_sea' },
-  14: { caption: 'Taksim Cumhuriyet Anıtı', sky: ['#500724', '#db2777', '#fbcfe8'], scene: 'monument' },
-  15: { caption: 'Kadıköy Boğaz Vapuru', sky: ['#0f172a', '#0f766e', '#5eead4'], scene: 'ferry' },
-  16: { caption: 'Harbiye Açıkhava Sahnesi', sky: ['#431407', '#c2410c', '#fdba74'], scene: 'amphitheater' },
-  18: { caption: 'Şişli Meydanı & Kuleler', sky: ['#451a03', '#d97706', '#fde68a'], scene: 'skyline' },
-  19: { caption: 'Mecidiyeköy Gökdelenleri', sky: ['#7c2d12', '#ea580c', '#fed7aa'], scene: 'towers' },
-  21: { caption: 'Bostancı Sahil & Dönme Dolap', sky: ['#450a0a', '#b91c1c', '#fca5a5'], scene: 'ferris' },
-  23: { caption: 'Erenköy Tarihi Köşkü', sky: ['#7f1d1d', '#dc2626', '#fecaca'], scene: 'mansion' },
-  24: { caption: 'Caddebostan Sahil & Yelkenli', sky: ['#7f1d1d', '#ef4444', '#fde047'], scene: 'sailboat' },
-  25: { caption: 'Kabataş İskelesi & Martılar', sky: ['#0f172a', '#0e7490', '#67e8f9'], scene: 'ferry' },
-  26: { caption: 'Nişantaşı Zarif Butikler', sky: ['#422006', '#ca8a04', '#fef08a'], scene: 'boutique' },
-  27: { caption: 'Teşvikiye Camii & Nişantaşı', sky: ['#713f12', '#eab308', '#fef9c3'], scene: 'pillar' },
-  28: { caption: 'İstanbul Sular İdaresi', sky: ['#082f49', '#0284c7', '#7dd3fc'], scene: 'water' },
-  29: { caption: 'Maçka Teleferiği & Parkı', sky: ['#422006', '#a16207', '#fde047'], scene: 'cablecar' },
-  31: { caption: 'Levent Finans Kuleleri', sky: ['#052e16', '#15803d', '#86efac'], scene: 'skyline' },
-  32: { caption: 'Etiler Modern Teraslar', sky: ['#064e3b', '#059669', '#a7f3d0'], scene: 'towers' },
-  34: { caption: 'Bebek Koyu & Yalılar', sky: ['#052e16', '#16a34a', '#bbf7d0'], scene: 'yali' },
-  35: { caption: 'Sirkeci Garı & Orient Express', sky: ['#0f172a', '#334155', '#94a3b8'], scene: 'train' },
-  37: { caption: 'Tarabya Koyu & Boğaz Köprüsü', sky: ['#0f172a', '#1e40af', '#60a5fa'], scene: 'bridge' },
-  39: { caption: 'Yeniköy Yalıları & Ay Işığı', sky: ['#020617', '#1d4ed8', '#93c5fd'], scene: 'yali_moon' },
+const IZMIR_ART = {
+  1:  { caption: 'Kiraz & Bozdağ Etekleri', sky: ['#2e1065', '#991b1b', '#fca5a5'], scene: 'kiraz_hills' },
+  3:  { caption: 'Kozak Yaylası Fıstık Çamları', sky: ['#14532d', '#15803d', '#fde047'], scene: 'kozak_pines' },
+  5:  { caption: 'Tarihi Alsancak Garı & İZBAN', sky: ['#0f172a', '#1e3a8a', '#38bdf8'], scene: 'train' },
+  6:  { caption: 'Ödemiş Birgi Tarihi Evleri', sky: ['#0c4a6e', '#0284c7', '#fde047'], scene: 'mansion' },
+  8:  { caption: 'Tire Tarihi Bedesten & Kubbeler', sky: ['#172554', '#0369a1', '#bae6fd'], scene: 'uludag' },
+  9:  { caption: 'Bergama Pergamon Antik Kenti', sky: ['#0f172a', '#0284c7', '#fef08a'], scene: 'pergamon' },
+  11: { caption: 'Torbalı Metropolis & Ova', sky: ['#4a044e', '#be185d', '#fda4af'], scene: 'pergamon' },
+  12: { caption: 'Gediz Elektrik Dağıtım', sky: ['#0f172a', '#1e293b', '#facc15'], scene: 'electric' },
+  13: { caption: 'Menemen Gediz Ovası & Çömlek', sky: ['#500724', '#be185d', '#fed7aa'], scene: 'orchard' },
+  14: { caption: 'Aliağa Limanı & Körfez', sky: ['#3b0764', '#9d174d', '#93c5fd'], scene: 'ferry' },
+  15: { caption: 'Konak İskelesi (İZDENİZ)', sky: ['#0f172a', '#0f766e', '#5eead4'], scene: 'ferry' },
+  16: { caption: 'Dikili Bademli Turkuaz Koyu', sky: ['#431407', '#ea580c', '#7dd3fc'], scene: 'sailboat' },
+  18: { caption: 'Selçuk Efes Celsus Kütüphanesi', sky: ['#451a03', '#c2410c', '#fde68a'], scene: 'efes_celsus' },
+  19: { caption: 'Eski Foça Yel Değirmenleri & Koy', sky: ['#7c2d12', '#ea580c', '#fed7aa'], scene: 'foca_coast' },
+  21: { caption: 'Buca Levanten Köşkleri & Hasanağa', sky: ['#450a0a', '#b91c1c', '#fca5a5'], scene: 'mansion' },
+  23: { caption: 'Gaziemir Fuar & Sarnıç Ormanı', sky: ['#7f1d1d', '#dc2626', '#fde68a'], scene: 'towers' },
+  24: { caption: 'Bayraklı Gökdelenler & Smyrna', sky: ['#7f1d1d', '#ef4444', '#fde047'], scene: 'skyline' },
+  25: { caption: 'Karşıyaka İskelesi & Körfez', sky: ['#0f172a', '#0e7490', '#67e8f9'], scene: 'ferry' },
+  26: { caption: 'Bornova Kampüs & Tarihi Köşkler', sky: ['#422006', '#ca8a04', '#fef08a'], scene: 'mansion' },
+  27: { caption: 'Balçova Teleferiği & Termal', sky: ['#713f12', '#eab308', '#86efac'], scene: 'cablecar' },
+  28: { caption: 'İZSU İzmir Sular İdaresi', sky: ['#082f49', '#0284c7', '#7dd3fc'], scene: 'water' },
+  29: { caption: 'Ayvalık Cunda & Şeytan Sofrası', sky: ['#7c2d12', '#ea580c', '#fef08a'], scene: 'ayvalik_cunda' },
+  31: { caption: 'Konak Saat Kulesi & Kordon', sky: ['#052e16', '#15803d', '#fde047'], scene: 'clocktower' },
+  32: { caption: 'Karşıyaka Bostanlı Gün Batımı', sky: ['#064e3b', '#059669', '#fdba74'], scene: 'sailboat' },
+  34: { caption: 'Narlıdere Sahilevleri & Körfez', sky: ['#052e16', '#16a34a', '#bbf7d0'], scene: 'yali' },
+  35: { caption: 'İzmir Adnan Menderes Havalimanı', sky: ['#0f172a', '#1d4ed8', '#7dd3fc'], scene: 'airport' },
+  37: { caption: 'Urla Bağ Yolu, Sanat Sokağı & İskele', sky: ['#0f172a', '#1e40af', '#86efac'], scene: 'urla_vineyard' },
+  39: { caption: 'Çeşme Alaçatı Yel Değirmeni & Ilıca', sky: ['#0c4a6e', '#1d4ed8', '#7dd3fc'], scene: 'alacati_windmill' },
 };
 
 const TURKIYE_ART = {
@@ -401,6 +401,119 @@ function renderSceneShapes(scene) {
         <circle cx="268" cy="76" r="20" fill="#166534"/>
       `;
 
+    case 'kozak_pines': // Kozak Yaylası Fıstık Çamları
+      return `
+        <circle cx="256" cy="24" r="14" fill="#fef08a"/>
+        <path d="M0 94 Q80 60 170 84 T320 68 L320 120 L0 120 Z" fill="#166534"/>
+        <path d="M0 104 Q110 78 220 98 T320 88 L320 120 L0 120 Z" fill="#14532d"/>
+        ${[
+          { x: 74, y: 54, r: 26, h: 40 },
+          { x: 158, y: 42, r: 34, h: 52 },
+          { x: 240, y: 52, r: 28, h: 42 },
+        ].map((p) => `
+          <rect x="${p.x - 4}" y="${p.y + 8}" width="8" height="${p.h}" fill="#78350f"/>
+          <ellipse cx="${p.x}" cy="${p.y}" rx="${p.r}" ry="${Math.round(p.r * 0.48)}" fill="#15803d" stroke="#052e16" stroke-width="1.5"/>
+          <ellipse cx="${p.x - 5}" cy="${p.y - 3}" rx="${Math.round(p.r * 0.65)}" ry="${Math.round(p.r * 0.3)}" fill="#22c55e" opacity="0.65"/>
+        `).join('')}
+      `;
+
+    case 'ayvalik_cunda': // Ayvalık Cunda & Şeytan Sofrası Gün Batımı
+      return `
+        <circle cx="160" cy="64" r="24" fill="#fef08a" opacity="0.92"/>
+        <rect x="0" y="84" width="320" height="36" fill="#0c4a6e"/>
+        <path d="M0 84 Q50 56 112 84 Z" fill="#7c2d12"/>
+        <path d="M196 84 Q258 50 320 84 Z" fill="#9a3412"/>
+        <rect x="234" y="42" width="26" height="42" fill="#faf7ee" stroke="#422006" stroke-width="1.5"/>
+        <polygon points="231,42 247,26 263,42" fill="#dc2626"/>
+        <line x1="226" y1="30" x2="268" y2="54" stroke="#fef08a" stroke-width="2.5"/>
+        <line x1="268" y1="30" x2="226" y2="54" stroke="#fef08a" stroke-width="2.5"/>
+        <rect x="34" y="54" width="26" height="30" fill="#fed7aa" stroke="#431407" stroke-width="1.5"/>
+        <polygon points="30,54 47,40 64,54" fill="#b91c1c"/>
+        <rect x="64" y="60" width="24" height="24" fill="#fef3c7" stroke="#431407" stroke-width="1.5"/>
+        <polygon points="60,60 76,48 92,60" fill="#991b1b"/>
+        <path d="M120 96 Q160 92 200 96 M136 105 Q160 101 184 105" stroke="#fde047" stroke-width="2.5" fill="none" opacity="0.8"/>
+      `;
+
+    case 'alacati_windmill': // Çeşme Alaçatı Yel Değirmeni & Sörf
+      return `
+        <circle cx="58" cy="26" r="15" fill="#fef08a"/>
+        <rect x="0" y="86" width="320" height="34" fill="#0284c7"/>
+        <path d="M0 86 Q90 70 190 86 Z" fill="#15803d" opacity="0.7"/>
+        <path d="M138 86 L146 36 L174 36 L182 86 Z" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2"/>
+        <polygon points="142,36 160,16 178,36" fill="#1d4ed8"/>
+        <rect x="155" y="64" width="10" height="22" rx="5" fill="#1d4ed8"/>
+        <line x1="128" y1="18" x2="192" y2="62" stroke="#1e3a8a" stroke-width="3.5"/>
+        <line x1="192" y1="18" x2="128" y2="62" stroke="#1e3a8a" stroke-width="3.5"/>
+        <circle cx="160" cy="40" r="4" fill="#fef08a"/>
+        <polygon points="244,44 244,82 268,82" fill="#f97316"/>
+        <path d="M236 84 L274 84" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M20 104 Q90 98 160 104 T304 104" stroke="#bae6fd" stroke-width="2" fill="none" opacity="0.75"/>
+      `;
+
+    case 'urla_vineyard': // Urla Bağ Yolu & İskele
+      return `
+        <circle cx="256" cy="26" r="14" fill="#fef08a"/>
+        <rect x="0" y="88" width="320" height="32" fill="#0369a1"/>
+        <path d="M0 88 Q85 52 190 80 L190 88 Z" fill="#15803d"/>
+        <path d="M14 84 Q78 64 150 84 M24 76 Q80 58 142 76" stroke="#86efac" stroke-width="2" fill="none"/>
+        <rect x="122" y="50" width="44" height="32" fill="#faf7ee" stroke="#1e293b" stroke-width="1.5"/>
+        <polygon points="116,50 144,34 172,50" fill="#dc2626"/>
+        <rect x="192" y="80" width="96" height="6" fill="#78350f"/>
+        <rect x="206" y="86" width="5" height="14" fill="#78350f"/>
+        <rect x="242" y="86" width="5" height="14" fill="#78350f"/>
+        <rect x="274" y="86" width="5" height="14" fill="#78350f"/>
+        <path d="M202 104 Q250 99 300 104" stroke="#bae6fd" stroke-width="2" fill="none" opacity="0.7"/>
+      `;
+
+    case 'efes_celsus': // Selçuk Efes Celsus Kütüphanesi
+      return `
+        <circle cx="264" cy="24" r="13" fill="#fef08a"/>
+        <rect x="0" y="94" width="320" height="26" fill="#451a03"/>
+        <rect x="76" y="86" width="168" height="8" fill="#d6c5a7"/>
+        <rect x="86" y="56" width="148" height="6" fill="#f5e6c8"/>
+        <rect x="92" y="30" width="136" height="6" fill="#f5e6c8"/>
+        <polygon points="104,30 124,18 144,30" fill="#e7d3ad"/>
+        <polygon points="140,30 160,14 180,30" fill="#f5e6c8"/>
+        <polygon points="176,30 196,18 216,30" fill="#e7d3ad"/>
+        ${[94, 114, 134, 154, 174, 194, 214].map((x) => `
+          <rect x="${x}" y="62" width="7" height="24" fill="#f5e6c8"/>
+          <rect x="${x + 2}" y="36" width="6" height="20" fill="#e7d3ad"/>
+        `).join('')}
+      `;
+
+    case 'pergamon': // Bergama Pergamon Akropolü
+      return `
+        <circle cx="58" cy="24" r="14" fill="#fef08a"/>
+        <path d="M0 120 L0 64 Q120 34 250 66 L320 84 L320 120 Z" fill="#475569"/>
+        <rect x="92" y="32" width="128" height="8" fill="#f5e6c8"/>
+        ${[100, 120, 140, 160, 180, 200].map((x) => `<rect x="${x}" y="40" width="8" height="26" fill="#f5e6c8"/>`).join('')}
+        <rect x="86" y="64" width="140" height="7" fill="#d6c5a7"/>
+      `;
+
+    case 'foca_coast': // Eski Foça Yel Değirmenleri & Balıkçı Koyu
+      return `
+        <circle cx="252" cy="26" r="15" fill="#fef08a"/>
+        <rect x="0" y="84" width="320" height="36" fill="#0369a1"/>
+        <path d="M0 84 Q75 48 160 84 Z" fill="#78350f"/>
+        <rect x="52" y="42" width="18" height="26" fill="#faf7ee"/>
+        <polygon points="50,42 61,30 72,42" fill="#991b1b"/>
+        <rect x="84" y="48" width="16" height="22" fill="#faf7ee"/>
+        <polygon points="82,48 92,38 102,48" fill="#991b1b"/>
+        <path d="M182 82 L238 82 L226 92 L192 92 Z" fill="#ffffff"/>
+        <polygon points="210,56 210,80 232,80" fill="#ef4444"/>
+        <path d="M24 104 Q100 98 180 104 T300 104" stroke="#7dd3fc" stroke-width="2" fill="none" opacity="0.7"/>
+      `;
+
+    case 'kiraz_hills': // Kiraz & Bozdağ Etekleri
+      return `
+        <circle cx="258" cy="26" r="14" fill="#fef08a"/>
+        <path d="M0 98 Q88 38 185 84 T320 62 L320 120 L0 120 Z" fill="#166534"/>
+        <path d="M138 66 Q156 34 166 28 Q174 40 184 66" stroke="#86efac" stroke-width="3" fill="none"/>
+        <circle cx="138" cy="70" r="12" fill="#dc2626" stroke="#fecaca" stroke-width="1.5"/>
+        <circle cx="184" cy="70" r="12" fill="#b91c1c" stroke="#fecaca" stroke-width="1.5"/>
+        <ellipse cx="174" cy="30" rx="10" ry="5" fill="#22c55e" transform="rotate(-20 174 30)"/>
+      `;
+
     default: // Zarif genel mimari şehir silueti (anıt, butik, liman, bahçe)
       return `
         <circle cx="258" cy="26" r="14" fill="#fef08a" opacity="0.9"/>
@@ -416,7 +529,7 @@ function renderSceneShapes(scene) {
 }
 
 export function getLandmarkData(edition, tileId) {
-  const map = edition === 'turkiye' ? TURKIYE_ART : ISTANBUL_ART;
+  const map = edition === 'turkiye' ? TURKIYE_ART : IZMIR_ART;
   return map[tileId] || null;
 }
 

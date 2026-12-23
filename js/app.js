@@ -28,8 +28,8 @@ const app = {
   roomCode: null,
 
   // Lobby tercihleri
-  hostEdition: 'istanbul',
-  localEdition: 'istanbul',
+  hostEdition: 'izmir',
+  localEdition: 'izmir',
   hostTokenId: TOKENS[0].id,
   guestTokenId: TOKENS[1].id,
   onlineRoster: [], // [{ clientId, id, slot, name, tokenId, emoji, color, isHost, isBot, connected }]
